@@ -14,7 +14,7 @@ os.umask(0o077)
 port=47977
 base=f'http://127.0.0.1:{port}'
 def sample(**kwargs):
- return {'id':str(uuid.uuid4()),'category':'bug','message':'The timer was hard to find.','screen':'match','version':'2.7.7',**kwargs}
+ return {'id':str(uuid.uuid4()),'category':'bug','message':'The timer was hard to find.','screen':'match','version':'2.8.0',**kwargs}
 def post(item,origin=base,kind='application/json',path='/feedback',site='same-origin',method='POST'):
  data=item if isinstance(item,bytes) else json.dumps(item,ensure_ascii=False).encode()
  headers={'Content-Type':kind,'Sec-Fetch-Site':site}

@@ -41,7 +41,9 @@ export function travelPlan(g: Game, u: Unit, goal: number, bias = 1, chart?: Cha
   const sailing = has(g,u.p,'sailing')
   const base = troops[u.kind].move
   const initial = stride(g,u)
-  const scale = base + (sailing ? 1 : 0) + 1
+  // The cost of the first step must stay positive, including on a turn
+  // when a project adds more movement than the usual land or sea budget.
+  const scale = Math.max(initial, base + (sailing ? 1 : 0)) + 1
   const inspect = (id: number) => {
     speed[id] = base
     fee[id] = 1

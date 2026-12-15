@@ -1,3 +1,5 @@
+import { directions, isDirection, type Direction } from './eraPlan.ts'
+import { eraProjects, movementProject, planHint } from './eraUI.ts'
 import { clickPaths } from './clickPaths.ts'
 import { cityGrowth, growingCities, populationFloor, populationGoal, populationLimit, settlementIssue, settlementReady, settlementSite } from './rules.ts'
 import { feedbackButton, installPlayerFeedback } from './playerFeedback.ts'
@@ -15,7 +17,7 @@ import { Soundtrack, mixes, type Mix, type ActionSound } from './sound.ts'
 import { protectGestures } from './gesture.ts'
 import { showPending } from './feedback.ts'
 import { RoomTimings } from './performance.ts'
-import { occupiedTown, occupying } from './siege.ts'
+import { occupiedTown, occupying, waitingOutSiege } from './siege.ts'
 import { watchClientVersion } from './refresh.ts'
 import { TurnPlan, mayPlan, type PlannedOrder } from './turnPlan.ts'
 import { sites } from './projects.ts'
@@ -538,6 +540,10 @@ function opening(s: Settings, disabled = false) {
     <small id="era-guide">${eraInfo(s.era,true)}</small>
   </div>`
 }
+function planPicker(s: Settings, pref: Direction = 'A') {
+  return `<div class="era-setup">${select('eraPreference', 'My era plan', pref, directions)}
+    <small id="era-hint">${planHint(s, pref)}</small></div>`
+}
 function settings(s: Settings, solo: boolean, disabled = false, bots = true) {
   return `<div class="stack tight">${s.roster && !solo ? opening(s,disabled) : ''}<div class="row equal">${select('mode', 'Victory', s.mode, { beacon: 'Beacon race', conquest: 'Conquest', score: 'High score' }, disabled)}
   ${select('terrain', 'World', s.terrain, landscapes, disabled)}</div>
@@ -640,6 +646,7 @@ function entry(kind: string) {
   <label class="field">Your name<input id="name" maxlength="18" placeholder="${solo ? 'Captain' : 'Enter your name'}" value="${escape(name)}" ${solo ? '' : 'required'} autocomplete="off"></label>
   ${solo ? paths.control() : ''}
   ${join ? '' : opening(setup) + '<div id="choose">' + choose(house) + '</div>'}
+  ${solo && setup.roster ? planPicker(setup, setup.eraPreference) : ''}
   ${solo ? rivalPicker(setup.rivals ?? (setup.roster ? 'mixed' : 'classic')) + settings(setup, true) : ''}
   ${solo ? '<footer class="rival-start">' : ''}<button class="btn gold" type="submit">${icon(solo ? 'helm' : join ? 'ship' : 'castle')} ${join ? 'Join room' : solo ? 'Start game' : 'Create room'}</button>${solo ? '</footer>' : paths.control()}
   ${kind === 'host' ? '<small class="center">Turns start at 2 minutes. Share the room link from the lobby. During play, everyone must agree to a new timer.</small>' : ''}
@@ -681,7 +688,7 @@ function lobby(r: View) {
             <small id="roster-empty" role="status" hidden>No players match this search.</small>
             ${host ? `<div class="row bot-actions">${button('bot',icon('plus') + ' Add bot','compact')}${button('fillbots','Fill bots','compact')}</div>` : button('takeover', 'Take over as host', 'compact')}
           </div>
-          <div class="stack"><div id="lobby-choices"></div><div id="room-options"></div>${feedbackLink('lobby')}${paths.control()}</div>
+          <div class="stack"><div id="lobby-choices"></div><div id="lobby-plan"></div><div id="room-options"></div>${feedbackLink('lobby')}${paths.control()}</div>
         </div></div>
         <footer><small id="readiness" aria-live="polite"></small>
           <div class="row lobby-actions">${button('leave', 'Leave', 'compact')}${button('transfer', 'Move seat', 'compact')}
@@ -742,6 +749,7 @@ function lobby(r: View) {
     }
   }
   update('lobby-choices', [you.house, taken], () => choose(you.house, taken))
+  update('lobby-plan', [r.settings.roster, r.settings.era, r.eraPreference], () => r.settings.roster ? planPicker(r.settings, r.eraPreference) : '')
   update('room-options', [r.settings, n > people.length], () => settings(r.settings, false, !host, n > people.length))
   element('map-size-guide').textContent = mapHint(r.settings.size, n, fullStart(r.settings))
 }
@@ -756,6 +764,9 @@ function help() {
 }
 function readSettings() {
   const s = { ...(room?.settings || setup), atlas: defaultAtlas }
+  const pref = document.querySelector<HTMLSelectElement>('#eraPreference')?.value
+  if (!room && screen === 'solo' && isDirection(pref)) s.eraPreference = pref
+  else delete s.eraPreference
   const logistics = document.querySelector<HTMLSelectElement>('#logistics')
   if (logistics?.value === 'on') s.logistics = true
   else if (logistics) delete s.logistics
@@ -828,7 +839,8 @@ document.addEventListener('change', (e) => {
   if (el.id === 'display-confirm') {
     buttonOnly = el.value === 'button'
     preferences?.setItem('crown-move-confirm', el.value)
-    if (room?.game) details()
+    if (fieldGroups.open) fieldGroups.confirmationChanged()
+    else if (room?.game) details()
     return
   }
   if (el.id === 'display-scenes' || el.id === 'lab-scenes') {
@@ -893,11 +905,22 @@ document.addEventListener('change', (e) => {
     return
   }
   if (room) {
+    if (!room.game && el.id === 'eraPreference' && isDirection(el.value)) {
+      void send({ op: 'eraPreference', pref: el.value }).then(() => {
+        // A concurrent lobby change can reject the order. Reconcile the
+        // select even when the last authoritative preference is unchanged.
+        const picker = document.querySelector<HTMLSelectElement>('#lobby-plan #eraPreference')
+        if (room && picker) picker.value = room.eraPreference ?? 'A'
+      })
+      return
+    }
     // Match dialogs handle their own selects. Looking at a proposed timer
     // must not submit lobby settings or block the following Start vote tap.
     if (!room.game && el.closest('#room-options')) void send({ op: 'configure', settings: readSettings() })
   } else {
     setup = readSettings()
+    const hint = document.getElementById('era-hint')
+    if (hint) hint.textContent = planHint(setup, setup.eraPreference ?? 'A')
     if (el.id === 'era') element('era-guide').textContent = eraInfo(setup.era,true)
     if (el.id === 'opponents') opponents = Number(el.value)
     if (el.id === 'mode') el.closest('.row')!.nextElementSibling!.textContent = modes[setup.mode][1]
@@ -1581,6 +1604,7 @@ const strong = new StrongUI({
 })
 const fieldGroups = new GroupUI({
   confirmRoute: () => buttonOnly,
+  restore: at => selectTile(at, false, false),
   state: () => current(), board: () => board,
   ready: () => !!room?.game && screen==='match' && !busy && !turnPlan.preview && !turnPlan.sending && !strong.mapping && planning<0,
   clear: () => { strong.reset(); selectTile(-1,false,false) },
@@ -2204,7 +2228,7 @@ function describeBeat(g: Game, b: Beat) {
     case 'build':
       return prefix + 'Gathered resources'
     case 'recover':
-      return prefix + 'Restored nearby crews at ' + tileName(g.cells[a.at])
+      return prefix + (a.patient === undefined ? 'Restored nearby crews at ' : 'Restored crew #' + a.patient + ' at ') + tileName(g.cells[a.at])
     case 'housing':
       return prefix + 'Built housing at ' + tileName(g.cells[a.at])
     case 'field':
@@ -2330,6 +2354,7 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
     if (g.settings.strongholds) fieldGroups.bind(board)
     chosen = -1
   }
+  let recoveryReceipt = ''
   if (order.op === 'play') {
     const a = order.action
     if (a.type === 'move') {
@@ -2428,13 +2453,13 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
       } else toast(b.city!.name + ' grew to ' + b.city!.pop + ' population.')
     }
     if (a.type === 'recover' && old?.game) {
-      const group = recoveryTargets(old.game, old.game.cells[a.at], r.you)
-      toast(
-        g.cells[a.at].city!.name +
-          ' restored ' +
-          group.reduce((n, u) => n + recoveryHP(old.game!, u), 0) +
-          ' HP.',
-      )
+      const group = recoveryTargets(old.game, old.game.cells[a.at], r.you, a.patient)
+      const price = group.length * recoveryCost
+      const total = price + (turnPlan.preview ? ' gold planned' : ' gold spent')
+      recoveryReceipt = '<div class="quick-site recover-site recovery-receipt" role="status"><span class="site-art" aria-hidden="true">' +
+        icon('heart') + '</span><div class="grow"><h3>Recovery <b>' + total + '</b></h3><small>' +
+        group.map(u => recoveryLine(old.game!, u)).join('<br>') + '</small></div></div>'
+      if (modal !== 'city') toast(g.cells[a.at].city!.name + ' · Recovery · ' + total)
     }
     if (a.type === 'factory') toast('Factory opened · +1 gold per turn')
     if (a.type === 'upgrade')
@@ -2482,7 +2507,7 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
     finish()
   } else if (modal === 'city') {
     if (!g.cells[chosen]?.city || g.cells[chosen].owner !== r.you) close()
-    else manage()
+    else manage(recoveryReceipt)
   } else if (modal === 'siteField' || modal === 'clearField') {
     if ((modal === 'siteField') !== (g.cells[chosen]?.field === undefined)) close()
     else fieldPanel()
@@ -2502,7 +2527,7 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
   else if (modal === 'finish') finish()
   if (strong.open || strong.mapping) strong.refresh(order.op === 'play' ? order.action : undefined)
   if (!start && !modal && !turnPlan.preview && !turnPlan.sending && order.op === 'play')
-    board?.speak(chatter,order.action)
+    board?.speak(chatter, order.action, old?.you === r.you ? old.game : undefined)
   if (start && (fullStart(g.settings) || g.settings.trial?.pinehaven || g.settings.trial?.airCover || g.settings.trial?.roster) && !g.settings.sandbox?.watch && g.round === 1) board?.showOpening()
   if(hasRoster(g.settings) && order.op==='play' && order.action.type==='attack' && chosen===-1){
     const latest=g.clashes?.at(-1)
@@ -2630,7 +2655,7 @@ function pick(at: number, pointerType?: string, shiftAttack?: boolean, directRou
     toast(hasRoster(room.game.settings) ? 'Contact only · Bring a friendly unit closer to identify it.' : room.game.settings.trial?.airCover ? 'Radar contact only · Move a Scout closer.' : 'Scout contact · Move closer to identify this rival.')
     return
   }
-  if (fieldGroups.pick(at, directRoute && !buttonOnly) || strong.pick(at)) return
+  if (fieldGroups.pick(at, directRoute) || strong.pick(at)) return
   if (unitNav.active) { unitNav.cancel(); board?.preview(-1) }
   if (pointerType) unitNav.pointer()
   const { u, turn, g, p } = current()
@@ -2682,6 +2707,8 @@ function pick(at: number, pointerType?: string, shiftAttack?: boolean, directRou
       else preview(u, v)
       return
     }
+    // Leave nearby movement, attack, planning and navigation unchanged.
+    if (pointerType && !inFlight && destination < 0 && !room.contacts?.includes(at) && fieldGroups.offer(u, at)) return
   }
   selectTile(chosen === at ? -1 : at, false, pointerType !== 'touch' && pointerType !== 'pen', !pointerType)
 }
@@ -2730,7 +2757,11 @@ function beaconGuide(g: Game) {
         : 'Points break ties in capitals.'
   return 'Step on it with a ground crew to claim it. It stays yours when you leave. See 1 tile away or 2 with Trailcraft. Gain 5 points while held and 1 light per turn. ' + what
 }
-// Prices refer to the entire recovery group. Let the player review it before spending.
+// Name the crew and show the actual result before spending.
+function recoveryLine(g: Game, u: Unit) {
+  const name = u.sam ? 'SAM Skyguard' : troops[u.kind].name
+  return name + ' #' + u.id + ' · ' + u.hp + ' → ' + (u.hp + recoveryHP(g, u)) + ' HP'
+}
 function careHint(g: Game, u: Unit) {
   const care = injuryOptions(g, u)
   if (!care) return ''
@@ -2742,7 +2773,8 @@ function careHint(g: Game, u: Unit) {
     : 'No rest this turn after moving or acting') + '</span>'
   const offer = site
     ? '<button type="button" data-do="viewCare-' + site.city.id + '" class="unit-recovery"><span>View recovery</span><span>' +
-      site.cost + ' gold' + (site.crews > 1 ? ' for ' + site.crews + ' crews' : '') + '</span>' + icon('next') + '</button>'
+      (g.players[u.p].eraPlan && site.crews > 1 ? recoveryCost + ' gold each' :
+        site.cost + ' gold' + (site.crews > 1 ? ' for ' + site.crews + ' crews' : '')) + '</span>' + icon('next') + '</button>'
     : '<span class="unit-care-note">' + (care.treated ? 'City care used this round' : 'Recover at a friendly city') + '</span>'
   return '<div class="unit-care"><div class="unit-healing">' + clinic + rest + '</div>' + offer + '</div>'
 }
@@ -2872,7 +2904,9 @@ function details() {
     const prompt =
       turnPlan.preview ? 'Private plan · Review orders before playing' :
       siege && (!r.solo || turn)
-        ? siege.city!.name + ' under siege · ' + (turn ? 'Act this turn' : 'Show city')
+        ? turn && waitingOutSiege(g, p)
+          ? siege.city!.name + ' occupied · End turn to wait'
+          : siege.city!.name + ' under siege · ' + (turn ? 'Act this turn' : 'Show city')
         : turn && threat
         ? 'Defend ' + threat.city!.name + ' · hostile crew nearby'
         : guided && turn ? ''
@@ -2951,6 +2985,8 @@ function details() {
         : '<br>Air cover does not stack.'
       else if (airShield(g,u)) body += hasRoster(g.settings)?'<br>Air cover · One less damage from aircraft.':'<br>Air cover · One less damage from Planes.'
     }
+    if (own && turn && u.eraMove && u.eraSource !== undefined)
+      body += '<br>' + movementProject(u.eraSource) + ' · +' + u.eraMove + ' move this turn.'
     if (u.kind === 'breaker') body += '<br>+4 power against Tanks.'
     if (u.kind === 'mage') body += '<br>Move or attack once. Mages cannot heal other units.'
     if (own && turn && !u.used && u.skipTurn !== g.turn) {
@@ -2962,7 +2998,9 @@ function details() {
     if (c.city && c.owner !== u.p) {
       if (!takesLand(u.kind) || rogue) body += '<br>Only a ground crew can claim a city.'
       else if (c.owner === p && occupying(c, u))
-        body += '<br>Clear ' + c.city.name + ' before ' + escape(g.players[u.p].name) + '’s next turn or lose the city.'
+        body += turn && waitingOutSiege(g, p)
+          ? '<br>No crews left. You can’t train while the city is occupied. End turn to wait.'
+          : '<br>Clear ' + c.city.name + ' before ' + escape(g.players[u.p].name) + '’s next turn or lose the city.'
       else if (own) body += '<br>Hold ' + c.city.name + ' until next turn to claim it. Train one turn later.'
       else body += '<br>This crew can claim ' + c.city.name + ' on its next turn.'
     }
@@ -3195,7 +3233,7 @@ function bearing(city: Cell, c: Cell) {
   const index = (Math.round((Math.atan2(q + r, q - r) * 4) / Math.PI) + 8) % 8
   return ['East', 'Southeast', 'South', 'Southwest', 'West', 'Northwest', 'North', 'Northeast'][index]
 }
-function manage() {
+function manage(recoveryReceipt = '') {
   const { g, p, c, me, turn } = current()
   if (!c?.city || c.owner !== p) return
   const available = sites(g, c, p)
@@ -3275,6 +3313,7 @@ function manage() {
         : 'Train a unit'
   const patients = recoveryTargets(g, c, p)
   const bill = patients.length * recoveryCost
+  const individual = !!me.eraPlan && patients.length > 1
   const healing = patients.reduce((n, u) => n + recoveryHP(g, u), 0)
   const factoryReason = productionIssue || (b.securing ? 'Available next turn after the city is secured.'
     : !turn ? 'Build on your turn or use Plan ahead.'
@@ -3326,11 +3365,19 @@ function manage() {
       ${button('housing', 'Build ' + gold(housingCost), 'compact gold', !turn || !!productionIssue || me.gold < housingCost, 'Build housing · +1 population · ' + housingCost + ' gold')}</div>`
         : ''
     }
+    ${recoveryReceipt}
     ${
-      patients.length
+      individual
+        ? `<div class="recover-site recovery-list">
+        <div class="row fill"><h3>Recovery</h3>${button('recover', 'Heal all ' + gold(bill), 'compact gold',
+          !turn || me.gold < bill, 'Heal all ' + patients.length + ' crews for ' + bill + ' gold')}</div>
+        ${patients.map(u => '<div class="row fill"><small>' + recoveryLine(g, u) + '</small>' +
+          button('recover-' + u.id, 'Heal ' + gold(recoveryCost), 'compact', !turn || me.gold < recoveryCost,
+            'Heal ' + recoveryLine(g, u) + ' for ' + recoveryCost + ' gold') + '</div>').join('')}</div>`
+        : patients.length
         ? `<div class="quick-site recover-site"><span class="site-art" aria-hidden="true">${icon('heart')}</span>
-      <div class="grow"><h3>Recovery <b>+${healing} HP</b></h3><small>${patients.length} nearby ${patients.length === 1 ? 'crew' : 'crews'} · ${me.gold < bill ? 'Need ' + (bill - me.gold) + ' more gold.' : 'once per crew per round'}</small></div>
-      ${button('recover', 'Heal ' + gold(bill), 'compact gold', !turn || me.gold < bill, 'Recover ' + patients.length + (patients.length === 1 ? ' nearby crew · +' : ' nearby crews · +') + healing + ' HP · ' + bill + ' gold')}</div>`
+      <div class="grow"><h3>Recovery <b>+${healing} HP</b></h3><small>${patients.map(u => recoveryLine(g, u)).join('<br>')}<br>${me.gold < bill ? 'Need ' + (bill - me.gold) + ' more gold.' : 'once per crew per round'}</small></div>
+      ${button('recover', 'Heal ' + gold(bill), 'compact gold', !turn || me.gold < bill, 'Recover ' + patients.map(u => recoveryLine(g, u)).join(', ') + ' · ' + bill + ' gold')}</div>`
         : ''
     }
     ${options.length ? '<div><div class="row quick-head"><h3>Quick build</h3><small>+ population</small></div>' + list + more + '</div>' : ''}
@@ -3472,7 +3519,7 @@ function study(target?: Tech) {
   overlay(
     'study',
     'Research',
-    `<div class="stack"><small class="industry-guide"><strong>Industry · ${eras[g.settings.era || 'classic']}</strong>${g.settings.minefields ? ' · Minefields on' : ''}<br>${!modern(g) ? 'Tanks and factories are off in this match.' : hasWorks(g) ? 'Steel unlocks Tanks. Build factories in Manage city for 6 gold.' : 'Steel unlocks Tanks. Factories are off in this match.'}</small><div class="row"><small>Learn each path in order. Each extra city adds 1 gold.${g.settings.strongholds ? ' Each Library subtracts 1 gold, down to a minimum of 2 gold per discovery.' : ''}</small>${gold(me.gold)}</div><div class="paths">${paths}</div></div>`,
+    `<div class="stack">${eraProjects(g, p, turn && !turnPlan.preview && !turnPlan.sending && !me.out)}${me.eraPlan ? '<details class="study-help"><summary>Research costs and factories</summary>' : ''}<small class="industry-guide"><strong>Starting units · ${eras[g.settings.era || 'classic']}</strong>${g.settings.minefields ? ' · Minefields on' : ''}<br>${!modern(g) ? 'Tanks and factories are off in this match.' : hasWorks(g) ? 'Steel unlocks Tanks. Build factories in Manage city for 6 gold.' : 'Steel unlocks Tanks. Factories are off in this match.'}</small><div class="row"><small>Learn each path in order. Each extra city adds 1 gold.${g.settings.strongholds ? ' Each Library subtracts 1 gold, down to a minimum of 2 gold per discovery.' : ''}</small>${me.eraPlan ? '' : gold(me.gold)}</div>${me.eraPlan ? '</details><div class="row fill"><strong>Studies · ' + me.tech.length + '/' + Object.keys(studies).length + '</strong>' + gold(me.gold) + '</div>' : ''}<div class="paths">${paths}</div></div>`,
     true,
   )
   if (target && Object.hasOwn(studies, target)) {
@@ -3527,7 +3574,8 @@ function economy() {
       const patients = recoveryTargets(g, c, p)
       const actions = [
         canHouse(g, c, p) ? 'Housing · ' + housingCost + ' gold' : '',
-        patients.length ? 'Recovery · ' + patients.length * recoveryCost + ' gold' : '',
+        patients.length ? 'Recovery · ' + (g.players[p].eraPlan && patients.length > 1
+          ? recoveryCost + ' gold each' : patients.length * recoveryCost + ' gold') : '',
       ].filter(Boolean)
       return `<div class="row subtle kingdom-row"><button class="locate-city" aria-label="Find ${c.city!.name} on map" data-do="focus-${c.id}">${icon('center')}</button><button class="row fill" data-do="manage-${c.id}"><span class="grow"><span class="display">${c.city!.name} · Lv ${level(c)}</span><br><small>${cityInfo(g, c)}</small>${actions.length ? '<br><small class="city-assets">' + actions.join(' · ') + '</small>' : ''}</span>${icon('next')}</button></div>`
     })
@@ -3702,8 +3750,42 @@ function timerForm() {
     ${button('offerTimer', 'Start vote', 'gold')}${button('standings', 'Back to Players', 'compact')}
     </div>`)
 }
+// Use the chart already received for this seat. No live opponent lookup.
+function conquestChart(r: View) {
+  const g=r.game!
+  const caps=new Map<number, number>()
+  if(g.settings.mode==='conquest') {
+    for (const row of standing(r)) caps.set(row.p.id,row.value)
+  }
+  return (id:number,light:number)=>{
+    const n=caps.get(id)
+    if(n===undefined) return light+' light'
+    if(g.winner===null && id!==r.you && !g.players[id].out) return n+' charted'
+    return countLabel(g.players[id].out ? 0 : n, 'cap')
+  }
+}
+function countLabel(n:number,singular:string,plural=singular+'s') {
+  return n+' '+(n===1?singular:plural)
+}
+function conquestDecision(r:View) {
+  const g=r.game!
+  if(g.settings.mode!=='conquest' || g.winner===null || !g.result?.startsWith('Capital standings')) return ''
+  const [first,next]=standing(r).filter(row=>!row.p.out)
+  if(!next || first.p.id!==g.winner)return ''
+  if(first.value!==next.value)return 'Most capitals at the end of round '+g.round+'.'
+  const tie='Tied at '+countLabel(first.value,'capital')+'. '
+  if(first.points!==next.points)return tie+'Points decided the win, '+first.points+' to '+next.points+'.'
+  if(first.p.gold!==next.p.gold)return tie+'Points were equal. Gold decided the win, '+first.p.gold+' to '+next.p.gold+'.'
+  return tie+'Points and Gold were equal. The lower house number won.'
+}
+function conquestNote(g:Game) {
+  if(g.settings.mode!=='conquest')return ''
+  return '<small data-conquest-chart>'+(g.winner===null?'Rival capitals come from your chart. Unseen changes can affect the order. ':'Final capital counts. ')+
+    'Ties go to points, then Gold, then the lower house number.</small>'
+}
 function standings() {
   const { r, g, p, me, turn } = current(room!)
+  const chart = conquestChart(r)
   const list = (g.settings.sandbox || g.players.length > 4 ? standing(r).map((row) => row.p) : g.players)
     .map((v) => {
       const t = pact(g, p, v.id),
@@ -3722,9 +3804,9 @@ function standings() {
         !self && !me.out && r.seats[v.id].away && (r.host === p || v.id === r.host) && !v.out && g.winner === null
       const passHost = !r.local && !r.solo && r.host === p && !self && !v.bot && !v.out &&
         !r.seats[v.id].away && g.winner === null
-      return `<div class="subtle stack tight"><div class="row">${g.players[0].tint ? houseBadge(g, v.id) : shield(v.house, 28)}<div class="grow playername"><h3>${escape(v.name)}${self ? ' (you)' : ''}</h3><small>${houses[v.house].name} · <span data-uniform="${v.id}">${lookLabels[playerLook(g,v.id)]}</span> · ${!r.solo && !r.local && v.id === r.host ? 'Host · ' : ''}${v.out ? 'Eliminated' : v.bot ? 'Bot' : r.seats[v.id].away ? 'Away' : v.id === g.active ? 'Taking turn' : 'Online'}</small></div><strong>${v.light} light</strong></div>
+      return `<div class="subtle stack tight"><div class="row">${g.players[0].tint ? houseBadge(g, v.id) : shield(v.house, 28)}<div class="grow playername"><h3>${escape(v.name)}${self ? ' (you)' : ''}</h3><small>${houses[v.house].name} · <span data-uniform="${v.id}">${lookLabels[playerLook(g,v.id)]}</span> · ${!r.solo && !r.local && v.id === r.host ? 'Host · ' : ''}${v.out ? 'Eliminated' : v.bot ? 'Bot' : r.seats[v.id].away ? 'Away' : v.id === g.active ? 'Taking turn' : 'Online'}</small></div><strong>${chart(v.id,v.light)}</strong></div>
     ${rivalLabel(v.rival, g.campaignRivals)}
-    <small>${r.counts?.[v.id] ?? cities(g, v.id).length} cities · ${beacons(g, v.id)} beacons · ${v.tech.length} skills · ${v.gold} gold · ${points(v.id)} pts</small>
+    <small>${countLabel(r.counts?.[v.id] ?? cities(g,v.id).length,'city','cities')} · ${countLabel(beacons(g,v.id),'beacon')} · ${countLabel(v.tech.length,'study','studies')} · ${v.gold} gold · ${points(v.id)} pts</small>
     ${ok ? '<div class="row left wrap">' + peaceAction + button('gift-' + v.id, 'Give ' + gold(3), 'compact', !turn || me.gold < 3) + '</div>' : ''}
     ${passHost ? button('passHost-' + v.id, 'Pass host', 'compact', !!(r.paceVote || r.expansion)) : ''}
     ${replace ? button('replace-' + v.id, 'Replace with bot', 'compact red') : ''}
@@ -3734,7 +3816,7 @@ function standings() {
   overlay(
     'standings',
     'Players',
-    `<div class="stack tight"><p><strong>${modes[g.settings.mode][0]}</strong> · ${goalText(g.settings)}</p>${!r.local && r.canTakeHost ? '<section class="subtle stack tight"><p>The host is away. You can take over room management without changing any player’s seat.</p>' + button('takeover', 'Take over as host', 'compact gold') + '</section>' : ''}${expansionPanel(r)}${timerPanel(r)}${list}<small>Truces prevent attacks for three rounds. You can offer a truce or send a gift on your turn.</small></div>`,
+    `<div class="stack tight"><p><strong>${modes[g.settings.mode][0]}</strong> · ${goalText(g.settings)}</p>${conquestNote(g)}${!r.local && r.canTakeHost ? '<section class="subtle stack tight"><p>The host is away. You can take over room management without changing any player’s seat.</p>' + button('takeover', 'Take over as host', 'compact gold') + '</section>' : ''}${expansionPanel(r)}${timerPanel(r)}${list}<small>Truces prevent attacks for three rounds. You can offer a truce or send a gift on your turn.</small></div>`,
   )
 }
 function points(p: number) {
@@ -3993,14 +4075,15 @@ function pause() {
 }
 function finish() {
   const { g, p, r } = current()
+  const chart = conquestChart(r)
   const winner = g.players[g.winner!]
   overlay(
     'finish',
     winner.id === p ? 'Victory!' : 'Game over',
-    `<div class="stack center"><div>${g.players[0].tint ? houseBadge(g, winner.id) : shield(winner.house, 62)}</div><h2 class="playername">${escape(winner.name)} wins</h2><p>${g.result} · Round ${g.round}</p>
-    ${feedbackLink('results')}
+    `<div class="stack center"><div>${g.players[0].tint ? houseBadge(g, winner.id) : shield(winner.house, 62)}</div><h2 class="playername">${escape(winner.name)} wins</h2><p>${conquestDecision(r) || (g.result+' · Round '+g.round)}</p>
+    ${feedbackLink('results')}${conquestNote(g)}
     ${g.settings.sandbox ? button('rematch', 'Replay original seed', 'gold') + button('sandbox', 'Change settings') + button('menu', 'Main menu') + '<small>Houses are ranked by the victory goal. The badge is the house number.</small>' : ''}
-    ${(g.settings.sandbox || g.players.length > 4 ? standing(r).map((row) => row.p) : g.players).map((s) => `<div class="row subtle">${g.players[0].tint ? houseBadge(g, s.id) : shield(s.house, 23)}<h3 class="playername">${escape(s.name)}</h3><span>${s.light} light · ${points(s.id)} pts</span></div>`).join('')}
+    ${(g.settings.sandbox || g.players.length > 4 ? standing(r).map((row) => row.p) : g.players).map((s) => `<div class="row subtle result-row">${g.players[0].tint ? houseBadge(g, s.id) : shield(s.house, 23)}<div><h3 class="playername">${escape(s.name)}</h3><small>${points(s.id)} pts${g.settings.mode==='conquest'?' · '+s.gold+' gold':''}</small></div><strong>${chart(s.id,s.light)}</strong></div>`).join('')}
     ${g.settings.sandbox ? '' : (archive || g.settings.trial?.pinehaven || g.settings.trial?.roster || g.settings.trial?.airCover ? '' : p === r.host || r.local ? button('rematch', r.solo || r.local ? 'Play again' : 'Return to lobby', 'gold') : r.canTakeHost ? button('takeover', 'Take over as host', 'gold') : '<small>Waiting for the host to return to the lobby.</small>') + button('menu', 'Main menu')}</div>`,
   )
 }
@@ -4202,7 +4285,7 @@ document.addEventListener('click', (event) => {
       else if (hosted) location.assign('/sandbox.html?setup')
       break
     case 'recover':
-      void play({ type: 'recover', at: chosen })
+      void play({ type: 'recover', at: chosen, ...(arg !== undefined ? { patient: id } : {}) })
       break
     case 'housing':
       void play({ type: 'housing', at: chosen })
@@ -4524,6 +4607,18 @@ document.addEventListener('click', (event) => {
     case 'pause':
       pause()
       break
+    case 'eraPref': {
+      const { g, turn } = current()
+      if (!turn || busy || turnPlan.preview || turnPlan.sending || !isDirection(arg)) return
+      void send({ op: 'play', action: { type: 'eraDirection', turn: g.turn, pref: arg } }).then(() => {
+        const row = shade.querySelector<HTMLDetailsElement>('#eraPath')
+        if (row) {
+          row.open = true
+          row.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+        }
+      })
+      break
+    }
     case 'study':
       {
         const show = () => study(arg as Tech | undefined)
@@ -4679,6 +4774,9 @@ document.addEventListener('click', (event) => {
     case 'gift':
     case 'cancel':
       void play({ type: action, to: id })
+      break
+    case 'returnView':
+      board?.returnView()
       break
     case 'plus':
       board!.zoom(1.25)

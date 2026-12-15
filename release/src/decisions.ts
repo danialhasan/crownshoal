@@ -8,7 +8,7 @@ export function category(type: Action['type']) {
     case 'move': case 'attack': case 'clearField': case 'standDown': return 'units'
     case 'train': case 'research': case 'build': case 'recover': case 'construct':
     case 'field': case 'district': case 'housing': case 'wall': case 'upgrade':
-    case 'factory': case 'enqueue': case 'queue': return 'development'
+    case 'eraDirection': case 'factory': case 'enqueue': case 'queue': return 'development'
     case 'gift': case 'cancel': case 'peace': return 'diplomacy'
     default: return 'orders'
   }

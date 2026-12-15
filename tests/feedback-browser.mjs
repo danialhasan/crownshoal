@@ -41,7 +41,7 @@ for (const [engine,width,height] of [[chromium,1366,900],[webkit,390,844],[chrom
      assert.equal(headers.origin,base.origin)
      assert(!headers.referer&&!headers.cookie&&!headers.authorization)
      assert.deepEqual(Object.keys(payload).sort(),['category','id','message','screen','version'])
-     assert.equal(payload.screen,screen);assert.equal(payload.version,'2.7.7')
+     assert.equal(payload.screen,screen);assert.equal(payload.version,'2.8.0')
      const receipt=payload.id.slice(0,8)
      assert.deepEqual(await response.json(),{ok:true,receipt})
      if(screen==='notes'){

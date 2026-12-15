@@ -13,7 +13,7 @@ If this is your first turn, **select your Scout**, look for a lighthouse, then t
 | I want a unit to travel for several turns or a division to stay together. | [Routes, orders and divisions](Orders.md) |
 | I occupied a town. Why can’t I train here yet? | [City growth, capture and production](Cities.md) |
 | I need to compare cost, movement, range and roles. | [All 20 units](Units.md) |
-| I want to know what a discovery unlocks or what a building costs. | [Research and buildings](Research.md) |
+| I want to choose an era plan or check a research price. | [Research and buildings](Research.md) |
 | I see a question mark on the map. | [Fog, shared sight and surveys](Visibility.md) |
 | What do the cyan diamonds mean? Why is a unit cut off? | [Supply lines and recovery](Supply.md) |
 
@@ -30,6 +30,6 @@ If this is your first turn, **select your Scout**, look for a lighthouse, then t
 | **Esc** | Cancel a selection or close a panel. |
 | **F2** | Give feedback on a clear map. |
 
-These pages cover version **2.7.7**. In a custom game or an older save, check **Game menu → How to play** for the objective and limits that apply to your board.
+These pages cover version **2.8.0**. In a custom game or an older save, check **Game menu → How to play** for the objective and limits that apply to your board.
 
 Want to fix a page? [Suggest an edit](https://github.com/danialhasan/crownshoal/tree/main/wiki) or [describe what you saw](https://github.com/danialhasan/crownshoal/issues/new). Keep room codes and private seat links out of public posts.

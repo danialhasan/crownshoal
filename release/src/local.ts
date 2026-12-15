@@ -1,6 +1,7 @@
 import { trackSupply, type SupplyHistory, assessSupply, type SupplyStatus } from './supplyState.ts'
 import { campaignDraft, campaignView, existingCampaign, type CampaignOptions, type Draft } from './campaignOrders.ts'
 import { strongStart } from './strongStart.ts'
+import { startEras } from './eras.ts'
 import { retireOfficers, apply, newGame, houses, RuleError, type Seat, type Game, type Settings } from './rules.ts'
 import { nextBot, makeSeats, normalizeWorld, intervene, withRates, bulletin } from './world.ts'
 import { refreshWorld, hasWorks, dismissDisabledRaids } from './rules.ts'
@@ -56,6 +57,7 @@ function start(seats: Seat[], settings: Settings, now: number, first: number): S
   if (solo && players.length === 2 && (settings.trial?.shortOpening || settings.trial?.roundLights))
     for (const seat of players) seat.house = 0
   const game = newGame(players, settings, seed)
+  startEras(game, players.map(p => solo && !p.bot ? settings.eraPreference : undefined))
   if (solo && players.length === 2 && settings.trial?.commandDuel)
     for (const player of game.players) player.gold = 9
   if (settings.trainingGround) strongStart(game)

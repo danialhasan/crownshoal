@@ -14,6 +14,8 @@ Follow the [setup steps](README.md#run-your-own-copy). Edit the source in this c
 app/node_modules/.bin/playwright install webkit
 node tests/pages.mjs http://127.0.0.1:47971/
 node --experimental-strip-types tests/route-browser.mjs http://127.0.0.1:47971/
+node --experimental-strip-types tests/route-confirmation.mjs http://127.0.0.1:47971/
+node tests/eras-browser.mjs http://127.0.0.1:47971/
 ```
 
 Check your diff for generated output, local files and any player data. In the pull request, explain the change from the player’s point of view and list the checks you ran.

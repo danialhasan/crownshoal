@@ -1,3 +1,4 @@
+import { newEraPlan } from '../src/eraPlan.ts'
 import { fullStart } from '../src/unitRoles.ts'
 import { frontierRadius, geography, openHarbors } from '../src/atlas.ts'
 import { RuleError, around, deployOpening, openingTech, houses, random, sight, maxHp, dist, type Cell, type Game, type Seat, type Kind } from '../src/rules.ts'
@@ -158,6 +159,7 @@ export function expandFrontier(game: Game, guest: Seat): Game {
     u.hp = maxHp(g, u); g.units.push(u)
   }
   const player = g.players[n]
+  if (game.players[0].eraPlan) player.eraPlan = newEraPlan(g.settings, 'A')
   player.seen = [...sight(g, n)]
   for (const id of player.seen) {
     const c = g.cells[id]

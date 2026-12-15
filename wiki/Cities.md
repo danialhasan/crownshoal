@@ -2,6 +2,10 @@
 
 A city gives you gold each turn and room for more units. Growing a town you already own can add a unit slot before your Scout reaches the next one.
 
+## Heal a crew
+
+Open a secure town. Under **Recovery**, check each crew’s current and new HP. Select **Heal** beside a crew to spend 4 gold on that crew, or **Heal all** to pay the total shown. Each crew can recover up to 2 HP once per round, even when two towns are nearby. Older matches keep group recovery.
+
 ## Capture a town
 
 Move a ground unit such as a Scout onto the town and keep it there until your next turn. An enemy palisade adds one more turn of occupation. Once the town changes hands, it spends a turn securing before you can train there.

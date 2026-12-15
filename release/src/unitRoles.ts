@@ -48,10 +48,10 @@ export const shared = (k:string) => k==='railgun'||k==='jet'||k==='destroyer'
 export const hasCoverRules = (g:Game) => !!(g.settings.trial?.airCover || hasRoster(g.settings))
 export const coverUnit = (g:Game,k:Kind) => hasRoster(g.settings) ? k==='skyguard' : k==='guard'
 export function eyes(u:Unit,speed:number) {
-  if(u.kind==='awacs')return 6
-  if(u.kind==='drone')return 2
-  if(shared(u.kind))return 3
-  return Math.max(3,speed)
+  // Extra movement alone never reveals terrain.
+  const base = u.kind === 'awacs' ? 6 : u.kind === 'drone' ? 2 :
+    shared(u.kind) ? 3 : Math.max(3, speed - (u.eraMove ?? 0))
+  return u.eraSight ? Math.min(6, base + u.eraSight) : base
 }
 export const sectors = ['North','East','South','West'] as const
 export const sectorOf = (c:Pick<Cell,'q'|'r'>) => c.q<=0 ? (c.r<=0?0:3) : (c.r<=0?1:2)

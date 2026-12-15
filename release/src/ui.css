@@ -911,3 +911,16 @@ small,
 .practice-links .drill-link {white-space:nowrap;padding:6px 10px;font-size:clamp(17px,min(5.4vw,3.1vh),26px)}
 .practice-links a.drill-link {color:#93f7e2;text-decoration:none}
 .trial-menu a.btn {text-decoration:none}
+
+.row.result-row {gap:10px;text-align:left;width:100%;align-items:center}
+.row.result-row>div{flex:1 1 auto;min-width:0}
+.row.result-row h3.playername {overflow-wrap:anywhere;word-break:normal;margin:0 0 2px;line-height:1.08}
+.row.result-row small {display:block;line-height:1.3}
+.row.result-row strong {flex:none;color:#ffdc70;font:400 23px/1.1 var(--pixel);white-space:nowrap}
+
+.recovery-list { display:grid; gap:5px; padding:9px 11px; background:#0b2b54; border:2px solid #407991 }
+.recovery-list .row { justify-content:space-between; gap:8px }
+.recovery-list .row + .row { border-top:1px solid #345679; padding-top:5px }
+.recovery-list .btn { flex:none; min-height:42px }
+.recovery-list h3 { margin:0 }
+.recovery-list small { line-height:1.3; color:#daf3ff }

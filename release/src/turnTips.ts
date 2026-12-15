@@ -4,7 +4,7 @@ import {
   army, capacity, cities, dist, landmarks, moves, on, roundLights, score, targets,
   trainCost, type Cell, type Game, type Unit,
 } from './rules.ts'
-import { occupiedTown, occupying } from './siege.ts'
+import { occupiedTown, occupying, waitingOutSiege } from './siege.ts'
 import { readyUnits } from './unitNavigation.ts'
 
 export type TipsPreference = 'opening' | 'always' | 'off'
@@ -85,6 +85,8 @@ export function nextTip(r: View, selected: number, destination: number, quickAtt
       return { text: quickAttack ? 'Red attacks immediately. You can also end your turn.' : 'Tap red to preview combat, or end your turn.' }
   }
   const danger = occupiedTown(g,p)
+  if (danger && waitingOutSiege(g, p))
+    return { text: 'No crews left. End turn to wait for a town to clear.', highlight: 'end' }
   if (danger && danger.id !== selected) return { text: 'A rival is taking your city.', focus: danger.id, label: 'Find city' }
   // Match the shortcut to the player's standing orders. A selected piece,
   // a pending move and an occupied town keep their more urgent controls.

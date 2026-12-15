@@ -36,7 +36,7 @@ function label(g: Game | undefined, a: Action): string {
     case 'wall': return 'Raise a palisade at ' + place(g,a.at)
     case 'factory': return `Build factory at ${place(g, a.at)}`
     case 'housing': return `Build housing at ${place(g, a.at)}`
-    case 'recover': return `Recover crews at ${place(g, a.at)}`
+    case 'recover': return `Recover ${a.patient === undefined ? 'crews' : 'crew #' + a.patient} at ${place(g, a.at)}`
     case 'district': return `Build ${a.district === 'tower' ? 'watchtower' : a.district} at ${place(g, a.at)}`
     case 'upgrade': return `Choose ${a.bonus === 'watch' ? 'watch' : 'industry'} at ${place(g, a.at)}`
     default: return `${a.type[0]?.toUpperCase() ?? ''}${a.type.slice(1)}`
@@ -54,7 +54,7 @@ function quote(g: Game, p: number, a: Action): number {
     case 'factory': return 6
     case 'housing': return housingCost
     case 'district': return 4
-    case 'recover': return g.cells[a.at] ? recoveryCost * recoveryTargets(g, g.cells[a.at], p).length : 0
+    case 'recover': return g.cells[a.at] ? recoveryCost * recoveryTargets(g, g.cells[a.at], p, a.patient).length : 0
     case 'build': {
       const c = g.cells[a.at]
       const city = c && (a.city === undefined ? territory(g, c) : g.cells[a.city])
@@ -109,7 +109,14 @@ export function planOrders(r: View, actions: Action[], known?: ReadonlySet<numbe
     // which would simulate other houses, captures, raids, and world events.
     if (p < g.active) g.round++
     g.active = p
-    for (const u of g.units) if (u.p === p) u.moved = u.used = false
+    // Projects reassign their temporary benefits at personal turn start.
+    // A different crew may receive a step, so plan with guaranteed range.
+    for (const u of g.units) if (u.p === p) {
+      u.moved = u.used = false
+      delete u.eraMove
+      delete u.eraSource
+      delete u.eraSight
+    }
     for (const c of cities(g, p)) {
       c.city!.trained = false
       delete c.city!.securing

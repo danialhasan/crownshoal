@@ -4,6 +4,25 @@ Open **Research** and select a discovery to see its prerequisite and current pri
 
 For example, with three cities and one Library, **Drill** costs 7 gold. Learn **Tactics** first. When Drill finishes, your existing [units](Units.md) get the health bonus too.
 
+## Choose an era plan
+
+New solo and multiplayer matches grant projects at the start of your turn. Choose **Adapt** for automatic picks, **Build** to improve towns and restore crews, or **Explore** for travel, sight and recruits. Your plan belongs to your seat. Open **Research**, expand the plan and change it for future eras. Projects cost no gold and leave your 18 studies in place.
+
+In Build up Conquest, learn the listed studies by the start of the indicated round. Buying your fourth study during round 8 starts Industry on your next turn. If you have fewer studies, the automatic round still grants the project.
+
+| Era | Earliest round | Studies | Automatic round | Build | Explore |
+| --- | --- | --- | --- | --- | --- |
+| Settlements | 1 | 1 | 4 | Add a resident | Extend Scout movement and sight |
+| Navigation | 4 | 2 | 7 | Earn 2 gold with two secure towns | Train a Scout |
+| Industry | 8 | 4 | 11 | Add a factory | Move farther near towns |
+| Flight | 13 | 7 | 16 | Heal a crew | Extend sight |
+| Orbit | 18 | 11 | 21 | Grow a small town | Replace a lost crew |
+| New Shores | 24 | 15 | 27 | Found a coastal town | Extend land movement |
+
+Fully equipped starts at Flight. Beacon race and High score run faster. Research shows the schedule for your match. A free recruit uses a training slot after queued units train. For a free replacement, a loss before Orbit counts. Keep a crew slot free and leave an eligible town empty without a training order.
+
+In Conquest, New Shores can help once in rounds 30–32 and once in rounds 36–38. Build brings a town within two residents of its next level up to that level. Explore gives up to two ready land crews one extra move. A movement renewal counts only when a crew uses the extra distance.
+
 ## All 18 discoveries
 
 | Discovery | Gold | Requires | Unlocks | Effect |

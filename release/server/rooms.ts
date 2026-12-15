@@ -1,3 +1,5 @@
+import { startEras } from '../src/eras.ts'
+import { isDirection } from '../src/eraPlan.ts'
 import { trackSupply, type SupplyHistory } from '../src/supplyState.ts'
 import { randomBytes, randomInt, createHash } from 'node:crypto'
 import {
@@ -22,6 +24,7 @@ import { assignLineup, clans } from '../src/rivals.ts'
 import { nextBot } from '../src/world.ts'
 import { roomCapacity, type Message, type Reply, type View } from '../src/protocol.ts'
 export type Member = Seat & {
+  eraPreference?: Settings['eraPreference']
   digest: string
   seenAt: number
   ready?: boolean
@@ -251,6 +254,7 @@ function start(room: Room, now: number) {
     randomInt(2 ** 32),
   )
   assignLineup(room.game.players, room.settings.rivals ?? (room.game.campaignRivals ? 'mixed' : undefined), room.game.seed)
+  startEras(room.game, room.seats.map(s => s.eraPreference))
   if (room.solo) trackSupply(room)
   resetClock(room, now)
 }
@@ -269,6 +273,7 @@ export function create(msg: Extract<Message, { op: 'create' }>, code: string, no
   room.seats.push({
     id: 0,
     name: name(msg.name),
+    ...(room.solo && isDirection(msg.settings?.eraPreference) ? { eraPreference: msg.settings.eraPreference } : {}),
     house: chooseHouse(room, msg.house),
     bot: false,
     digest: digest(key),
@@ -503,6 +508,10 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
       if (old !== g.active || g.winner !== null) resetClock(r, now)
       break
     }
+    case 'eraPreference':
+      ensure(!g && !r.solo && r.settings.roster && isDirection(msg.pref), 'Choose your era plan before the match starts.')
+      me.eraPreference = msg.pref
+      break
     case 'configure':
       ensure(host && !g)
       // An older lobby may still contain connected 2.6 clients.

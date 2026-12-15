@@ -1,9 +1,10 @@
+import { canOffer } from './routeOffer.ts'
 import { hasPriority } from './unitRoles.ts'
 import { travelPlan, canLand, type Itinerary } from './travelPlan.ts'
 import { canReviewCampaign } from './campaignOrders.ts'
 import { icon } from './art.ts'
 import { type Board } from './board.ts'
-import { type Action, type Cell, type Game, type Unit, troops } from './rules.ts'
+import { type Action, type Cell, type Game, type Unit, dist, troops } from './rules.ts'
 import { commandPlan, type CommandStep } from './commandPlan.ts'
 import {
   groupFor,
@@ -33,6 +34,7 @@ type Host = {
   ready: () => boolean
   modal: () => string
   clear: () => void
+  restore: (at:number) => void
   play: (a: Action) => void
   overlay: (key: string, title: string, html: string, wide?: boolean) => void
   close: () => void
@@ -41,7 +43,7 @@ type Host = {
 }
 type Phase = 'mission' | 'select' | 'target' | 'preview' | 'active'
 type Shortcut = 'retarget' | 'more'
-type Edit = Task & { quickRoute?: boolean; shortcut?: Shortcut; assignments?: string; stop?: number; replaceStop?: number; snapshot?: string; phase: Phase; focus?: number; active?: number; replacing?: number; seat: number; turn: number }
+type Edit = Task & { fromMap?:number; quickRoute?: boolean; shortcut?: Shortcut; assignments?: string; stop?: number; replaceStop?: number; snapshot?: string; phase: Phase; focus?: number; active?: number; replacing?: number; seat: number; turn: number }
 const disabled = (off: boolean) => (off ? ' disabled' : '')
 const btn = (key: string, label: string, cls = '', off = false, name = '') =>
   '<button type="button" class="btn compact ' +
@@ -68,6 +70,19 @@ const fireHint: Record<Policy, string> = {
   free: 'Take safe attacks along the way.',
   objective: 'Start fights only near the goal.',
   return: 'Never strike first. Normal counters still apply.',
+}
+
+// Describe the current projected position. A report can refer to an earlier
+// stop or an obstacle that has since moved. Never infer who moved the unit.
+function autoStop(g: Game, m: TaskGroup, u?: Unit) {
+  if (!u || m.job !== 'move' || m.members.length !== 1 || m.division) return ''
+  const at = m.targets[0]
+  if (u.at === at) return m.targets.length === 1 ? 'At stop · Holding here' : 'At stop #1'
+  if (dist(g.cells[u.at], g.cells[at]) === 1 && g.players[u.p].seen.includes(at) &&
+      canLand(u.kind, g.cells[at]) && g.units.some(v => v.at === at))
+    return ready(g, u) ? 'Occupied · Retry at turn end' : 'Occupied · Retry next turn'
+  if (u.moved && u.orderedTurn !== g.turn) return 'Route resumes next turn'
+  return ''
 }
 
 export class GroupUI {
@@ -122,9 +137,18 @@ export class GroupUI {
     board?.briefing()
   }
   cancel() {
+    const d=this.edit
+    let unit:Unit|undefined
+    if(d?.fromMap !== undefined) {
+      const {g,p}=this.host.state()
+      if(d.seat===p && d.turn===g.turn && this.canControl())
+        unit=g.units.find(u=>u.p===p && u.id===d.fromMap)
+      this.host.board()?.returnView()
+    }
     this.reset()
     if (this.panel) this.host.close()
-    this.host.details()
+    if (unit) this.host.restore(unit.at)
+    else this.host.details()
   }
   private begin(existing?: TaskGroup, shortcut?: Shortcut) {
     const top = this.host.modal() === 'group-list' ? this.scrollTop() : existing ? this.listTop : 0
@@ -197,6 +221,24 @@ export class GroupUI {
     const group = this.assigned(d)
     return (this.plan = group ? commandPlan(g, p, [group]) : [])
   }
+  confirmationChanged() {
+    // Replace the briefing so cached hover text and held presses expire together.
+    if (this.edit?.phase === 'target') this.paint()
+    else this.host.details()
+  }
+  // Forecast only on a new hovered tile. Recheck the same intent on click,
+  // without ever committing the hover's plan or changing its draft.
+  private quickMove(d: Edit, at: number) {
+    if (!d.quickRoute || d.phase !== 'target' || d.job !== 'move' || d.members.length !== 1 ||
+        d.targets.length || d.replacing || this.host.confirmRoute() || !this.host.ready() ||
+        !this.canControl() || this.changed(d)) return
+    const { g, p } = this.host.state()
+    const unit = g.units.find(u => u.p === p && u.id === d.members[0])
+    if (!unit || !ready(g, unit) || groupFor(g, p, unit.id) || g.units.some(v => v.at === at) ||
+        (g.players[p].seen.includes(at) && !canLand(unit.kind, g.cells[at]))) return
+    const order = validateGroup(g, p, { ...this.task(d), targets: [at] })
+    return commandPlan(g, p, [order]).find(step => step.id === unit.id)?.move
+  }
   private paint(fit = false, reuse = false) {
     const d = this.edit,
       board = this.host.board()
@@ -240,11 +282,28 @@ export class GroupUI {
       const plotting = d.phase === 'target' && d.job === 'move' && d.members.length === 1 &&
         (!d.targets.length || d.replaceStop === 0)
       board.briefing({ origin, pins: d.targets, radius, steps, trail:this.route?.path,
-        plotting,
+        plotting, quickMove: plotting && d.quickRoute ? at => this.quickMove(d, at) : undefined,
         selectedStop:d.stop, route:d.job === 'move' || d.job === 'capture' })
     }
     this.host.details()
     if (fit) board.fitOrders()
+  }
+  // A click from a selected unit is always a preview, even on a mouse.
+  // Only the existing explicit Route tool may send on the first click.
+  offer(u:Unit,at:number) {
+    const {g,p}=this.host.state()
+    if(this.edit || !this.host.ready() || this.host.modal() || !this.canControl() || !canOffer(g,u,p,at))return false
+    const leg=travelPlan(g,u,at)
+    if(leg.blocked || leg.turns<2 || leg.next===undefined)return false
+    const d=this.begin()
+    d.members=[u.id]
+    d.assignments=this.assignments(d)
+    d.phase='preview'
+    d.fromMap=u.id
+    d.targets=[at]
+    d.fire='return'
+    this.paint(true)
+    return true
   }
   pick(at: number, directRoute = false) {
     const d = this.edit
@@ -287,6 +346,7 @@ export class GroupUI {
       this.host.toast('That stop is already on the route.')
       return true
     }
+    const quick = directRoute && this.quickMove(d, at) !== undefined
     if (d.replaceStop !== undefined) {
       d.targets[d.replaceStop] = at
       delete d.replaceStop
@@ -294,20 +354,13 @@ export class GroupUI {
       if (d.targets.length >= maxStops) return true
       d.targets.push(at)
     }
-    const quick = d.quickRoute && directRoute && !this.host.confirmRoute() &&
-      d.phase === 'target' && d.targets.length === 1 && d.job === 'move' && d.members.length === 1 &&
-      !d.replacing && !groupFor(g,p,d.members[0]) && !this.changed(d) && this.host.ready() && this.canControl()
     delete d.quickRoute
     delete d.shortcut
     d.phase = 'preview'
     if (quick) {
-      const unit = g.units.find(u => u.p === p && u.id === d.members[0])
-      if (unit && unit.at !== at && (!known || canLand(unit.kind,g.cells[at])) &&
-          !g.units.some(v => v.at === at) && this.steps(d).some(s => s.move !== undefined)) {
-        this.paint(false,true)
-        this.click('group:send')
-        return true
-      }
+      this.paint()
+      this.click('group:send')
+      return true
     }
     this.paint(true)
     return true
@@ -340,6 +393,7 @@ export class GroupUI {
       else this.cancel()
       return
     }
+    if (d.fromMap !== undefined && d.phase==='preview' && d.targets.length===1) return this.cancel()
     if (d.phase === 'select' || d.phase === 'active') return this.cancel()
     if (d.phase === 'preview') {
       d.targets.pop()
@@ -476,10 +530,11 @@ export class GroupUI {
       const roe = m.division && allowROE
         ? (m.division.roe ? 'Division ROE · ' + policies[m.fire] + ' · ' + words(living.length) : 'ROE · ' + policies[m.fire] + ' + personal limits')
         : policies[m.fire]
+      const stop = autoStop(g, m, own.get(living[0]))
       const status = review ? 'Review · Optional' : modeLabel[mode]
       const cityCount = links ? ' · ' + links + (links === 1 ? ' city' : ' cities') : ''
       return `<section class="keep-line dv-order${review ? ' dv-review' : ''}" data-mode="${mode}">
-        <div class="dv-status"><span>${status}</span><span>${count} / ${living.length} ready</span></div>
+        <div class="dv-status"><span>${status}</span><span>${stop || (count + ' / ' + living.length + ' ready')}</span></div>
         <div class="keep-grow"><h3>${groupName(m)} · ${jobs[m.job]}</h3></div>
         <div class="keep-bottom">
           ${btn('view:' + m.id, 'View', review ? 'gold' : 'squad-link')}
@@ -488,7 +543,8 @@ export class GroupUI {
         <div class="keep-grow">${path}<small>${roe}${cityCount}</small></div>
         <div class="keep-bottom">
           ${btn('division:' + m.id, m.division ? (allowROE ? 'ROE & settings' : 'Settings') : 'Form division')}
-          ${m.division ? btn('add:' + m.id, 'Add units') : ''}
+          ${m.division ? btn('add:' + m.id, 'Add units') :
+            m.job === 'move' && m.members.length === 1 ? btn('stopRoute:' + m.id, 'Release', 'red') : ''}
         </div>
         ${linkedCities(g, p, m)}</section>`
     }).join('')
@@ -639,7 +695,7 @@ export class GroupUI {
         'Use Send now or let the division act at turn end.' : 'Paused divisions wait.'} The mark clears if you lose sight.</small>
       ${btn('map', 'Back to map', 'squad-link')}</div>`)
   }
-  private inspect(confirm = false) {
+  private inspect(confirm = false, fromList = false) {
     const d = this.edit
     if (!d) return
     const { g, p } = this.host.state()
@@ -664,12 +720,13 @@ export class GroupUI {
         division ? 'Release division?' : 'Release group ' + d.active + '?',
         '<div class="keep group-panel"><p>' +
           (division ? 'Unlink all cities from ' + escaped(division.name) + '. City production continues. ' : '') +
-          'Stop this order for ' +
-          words(d.members.length) +
+          (current.job === 'move' && !division && d.members.length === 1 && units.has(d.members[0])
+            ? 'Stop ' + name(units.get(d.members[0])!) + ' from following the route to ' + path
+            : 'Stop this order for ' + words(d.members.length)) +
           '. ' +
           resume +
-          ' Any actions already taken stay spent.</p><div class="keep-bottom">' +
-          btn('inspect', 'Cancel') +
+          '</p><div class="keep-bottom">' +
+          btn(fromList ? 'keepRoute' : 'inspect', 'Cancel') +
           btn('release:' + d.active, division ? 'Release division' : 'Release group', 'red') +
           '</div></div>',
       )
@@ -758,7 +815,7 @@ export class GroupUI {
         (d.active && division ? btn('add:' + d.active, 'Add units') : '') +
         '</div>' +
         '<h3 class="keep-section">' +
-        (paused ? 'Paused' : steps.size + ' ready') +
+        (paused ? 'Paused' : (d.active ? 'This turn · ' : '') + steps.size + ' ready') +
         ' · ' +
         words(d.members.length) +
         '</h3>' +
@@ -827,7 +884,7 @@ export class GroupUI {
           d.replaceStop !== undefined ? 'Pick a replacement for stop ' + (d.replaceStop+1) + '.' :
           d.targets.length ? 'Choose stop ' + (d.targets.length + 1) + ' of ' + maxStops + '.' :
           d.quickRoute && !this.host.confirmRoute() && matchMedia('(hover: hover)').matches ?
-            'Hover to see turns. Click to travel. Shift-click to review or add stops.' :
+            'Hover to see what a click does. Shift-click to review.' :
           jobHint[d.job] + (d.job === 'move' ? '' : ' Tap an explored tile to preview.'),
         )
       )
@@ -869,6 +926,8 @@ export class GroupUI {
     const route = this.stopList(d,g)
     if (d.stop !== undefined && d.targets[d.stop] !== undefined) return this.stopEditor(d,g)
     const t = this.route
+    const stop = current && d.phase === 'active' && t
+      ? autoStop(g, current, g.units.find(u => u.p === p && u.id === d.members[0])) : ''
     const eta = t ? '<span class="g-eta">' + (t.blocked ? 'Blocked' : t.occupied ? (t.turns ? 'Occupied' : 'Occupied · waiting') : t.turns === 0 ? (t.beside ? 'Beside stop' : 'At stop') :
       (t.uncertain ? '≈ ' : '') + t.turns + (t.turns === 1 ? ' turn' : ' turns') + (d.targets.length > 1 ? ' to #1' : '')) + '</span>' : ''
     if (d.phase === 'active')
@@ -877,7 +936,10 @@ export class GroupUI {
           btn('division:' + d.active, division ? (allowROE ? 'ROE & settings' : 'Settings') : 'Division', 'g-link') +
           btn('list', 'Orders', 'g-link')) + route +
         note((division ? modeLabel[division.mode] + ' · ' : '') + jobs[d.job] + (route ? '' : ' · ' + path) +
-          ' · ' + policies[d.fire] + ' · ' + available + ' ready ' + eta) +
+          ' · ' + policies[d.fire] + ' · ' + (stop ? 'Auto · ' + stop :
+            !division && available && t && !t.blocked && !t.beside && !t.occupied && t.turns > 0
+              ? available + ' ready · Auto · ' + eta + (d.targets.length === 1 ? ' to stop' : '')
+              : available + ' ready' + (eta ? ' · ' + eta : ''))) +
         actions(
           btn('inspect', 'Roster') +
             btn('edit', 'Edit') +
@@ -909,9 +971,10 @@ export class GroupUI {
       (breaking ? ' · Replaces a division and unlinks its cities' :
         leaving && leaving.members.length > 1 ? ' · Leaves ' + groupName(leaving) : changing ? ' · Updates existing orders' : '')
     const place = text(g.cells[d.targets[0]]) + (d.targets.length > 1 ? ' +' + (d.targets.length - 1) : '')
-    const frequency = paused ? 'Paused' : division?.mode === 'review' ? 'Review only' : 'Repeats each turn'
+    const frequency = d.fromMap!==undefined ? 'Auto after sending' : paused ? 'Paused' : division?.mode === 'review' ? 'Review only' : 'Repeats each turn'
     return (
-      header(jobs[d.job] + '<span class="g-place">' + (route ? words(count) : place) + '</span>', back, eta + range) + route +
+      header(d.fromMap!==undefined?'Review route':jobs[d.job] + '<span class="g-place">' + (route ? words(count) : place) + '</span>', back,
+        (d.fromMap!==undefined && d.targets.length===1 ? btn('tile','Tile','g-link',false,'Inspect tile without sending') : '') + eta + range) + route +
       '<div class="g-policy" role="group" aria-label="Rules of engagement">' +
       rule('free') +
       rule('objective') +
@@ -930,6 +993,7 @@ export class GroupUI {
         t?.blocked ? t.blocked + ' Waiting for a route.' :
         t?.occupied ? 'Approaches this stop and waits for it to clear.' :
         t?.beside ? 'This unit stops beside the marked tile.' :
+        d.fromMap!==undefined ? (t?.uncertain ? 'Auto rechecks fog each turn, then holds at the stop.' : 'Auto follows this route, then holds. Release to stop.') :
         d.job === 'move' ? (t?.uncertain ? 'Estimated through fog. Rechecks each turn.' : 'Follows the stops in order, then holds position.') :
         d.job === 'capture' ? 'Claims each stop, then defends the last one.' :
         'Repeats each turn until released. Used units wait.') + '</small>'
@@ -1052,6 +1116,20 @@ export class GroupUI {
       if (key === 'more' && ((m.job !== 'move' && m.job !== 'capture') || m.targets.length >= maxStops)) return
       return this.begin(m, key)
     }
+    if (key === 'keepRoute' && this.host.modal() === 'group-release') {
+      const top = this.listTop
+      this.cancel()
+      this.listTop = top
+      return this.groupList()
+    }
+    if (key === 'stopRoute') {
+      if (this.host.modal() !== 'group-list' || !this.host.ready()) return
+      const m = g.players[p].groups?.find(m => m.id === n)
+      if (!m || m.division || m.job !== 'move' || m.members.length !== 1 ||
+          !g.units.some(u => u.p === p && u.id === m.members[0])) return
+      this.begin(m)
+      return this.inspect(true, true)
+    }
     if (key === 'pin') {
       const m = g.players[p].groups?.find(m => m.id === n)
       const index = Number(raw.split(':')[3])
@@ -1113,6 +1191,12 @@ export class GroupUI {
       case 'unmark':
         if (!d.active || this.host.modal() !== 'group-priority' || !this.unchanged(d)) return this.expired()
         return this.host.play({type:'priority', id:d.active, turn:d.turn, target:key==='unmark' ? null : n})
+      case 'tile': {
+        if(d.fromMap===undefined || d.phase!=='preview' || d.targets.length!==1 || this.host.modal())return
+        const stop=d.targets[0]
+        this.reset()
+        return this.host.restore(stop)
+      }
       case 'cancel':
         return this.cancel()
       case 'back':

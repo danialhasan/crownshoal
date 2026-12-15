@@ -65,6 +65,8 @@ export class Updates {
           seen: p.seen.slice(),
           chart: p.chart && { ...p.chart },
           ...(p.groups ? { groups: structuredClone(p.groups) } : {}),
+          ...(p.eraPlan ? { eraPlan: structuredClone(p.eraPlan) } : {}),
+          ...(p.eraLoss ? { eraLoss: { ...p.eraLoss } } : {}),
           ...(p.production ? { production: structuredClone(p.production) } : {}),
           ...(p.reports ? { reports: p.reports.slice() } : {}),
         })),

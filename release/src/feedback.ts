@@ -3,6 +3,7 @@ import type { Action } from './rules.ts'
 // A request changes only the status and the control that started it. Never
 // replace a pressed button, move its hit target, or send a synthetic click.
 const labels: Record<Action['type'], string> = {
+  eraDirection: 'Saving era plan…',
   found: 'Founding city…',
   sam: 'Upgrading Skyguard…',
   doctrine: 'Saving unit style…',

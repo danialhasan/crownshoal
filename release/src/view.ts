@@ -29,7 +29,7 @@ type State = {
   deadline: number
   paceVote?: View['paceVote']
   expansion?: View['expansion']
-  seats: (Seat & { seenAt: number; ready?: boolean })[]
+  seats: (Seat & { seenAt: number; ready?: boolean; eraPreference?: Settings['eraPreference'] })[]
 }
 export const awayLimit = (r: State) => (r.game && r.settings.pace === 'daily' ? 86400000 : 60000)
 // Preserve every seat when recovering room management. A live, non-eliminated
@@ -204,8 +204,9 @@ export function publicGame(g: Game, id: number, visible: Set<number>, common?: C
       : {}),
     settings: { ...g.settings },
     pacts: g.pacts.map((p) => ({ ...p })),
-    players: g.players.map(({ chart, production, reports, groups, groupSeq, campaignTurn, settledTurn, survey, ...p }) => ({
+    players: g.players.map(({ chart, eraPlan, eraLoss, production, reports, groups, groupSeq, campaignTurn, settledTurn, survey, ...p }) => ({
       ...p,
+      ...(p.id === id && eraPlan ? { eraPlan: structuredClone(eraPlan) } : {}),
       ...(p.id === id && settledTurn === g.turn ? { settledTurn } : {}),
       ...(p.id===id && survey?.turn===g.turn ? {survey: structuredClone(survey)} : {}),
       ...(p.id === id && campaignTurn === g.turn ? { campaignTurn } : {}),
@@ -229,6 +230,9 @@ export function publicGame(g: Game, id: number, visible: Set<number>, common?: C
         delete unit.command
         delete unit.leader
         if (unit.p !== id) {
+          delete unit.eraSource
+          delete unit.eraMove
+          delete unit.eraSight
           delete unit.manual
           delete unit.engagement
           delete unit.orderedTurn
@@ -261,6 +265,7 @@ export function project(r: State, you: number, now: number, common?: Common, pre
     ...(canTakeHost(r, you, now) ? { canTakeHost: true } : {}),
     solo: r.solo,
     settings: { ...r.settings },
+    ...(!r.game && r.seats[you]?.eraPreference ? { eraPreference: r.seats[you].eraPreference } : {}),
     seats: r.seats.map(({ id, name, house, bot, seenAt, ready }) => ({
       id,
       name,

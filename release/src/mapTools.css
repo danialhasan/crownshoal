@@ -43,3 +43,12 @@
     font-size: 13px;
   }
 }
+
+#zoom:not([data-return-view]) button[data-do="returnView"] {
+  display: none;
+}
+#zoom button[data-do="returnView"] {
+  color: #ffdf65;
+  grid-column: 1 / -1;
+  justify-self: end;
+}

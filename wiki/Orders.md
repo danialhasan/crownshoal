@@ -4,11 +4,11 @@ Use **Route** to send one unit on a long journey. When several units need to tra
 
 ## Preview a journey
 
-Select a unit and choose **Route**. On a computer, hover over a destination to see the path. Gold shows the route and aqua shows how far the unit can go this turn. A path through [fog](Visibility.md) can change as the crew explores.
+Select a ready unit with no orders and choose a distant empty tile. Check the route and choose **Send now** or cancel without spending a move. For a city or a tile with a resource, choose **Route** first. On a computer, hover over a destination to see the path. Gold shows the route and aqua shows how far the unit can go this turn. A path through [fog](Visibility.md) can change as the crew explores.
 
-If the hint says **Click to travel**, clicking can send the unit immediately. Hold **Shift** while clicking to review the order or add stops first.
+With **Route** open, **Click sends** means one click sends the unit immediately. **Review** means the game will ask first. Hold **Shift** while clicking to review the order or add stops first.
 
-On touchscreens you can check the journey before committing. **Send now** starts it immediately and **At turn end** waits until you finish your turn. An order never gives a spent unit an extra action.
+After an overview, choose **Return** to restore your previous map position and zoom. On touchscreens you can check the journey before committing. **Send now** starts it immediately and **At turn end** waits until you finish your turn. An order never gives a spent unit an extra action.
 
 ![Map with the first leg in aqua, a dotted route to two numbered stops and the Send now button](images/route.png)
 

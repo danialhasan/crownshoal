@@ -1,6 +1,6 @@
 {
   "name": "crownshoal-cloudflare",
-  "version": "2.7.7",
+  "version": "2.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "check": "app/node_modules/.bin/tsc --noEmit -p tsconfig.json",
     "preview": "wrangler dev --local --ip 127.0.0.1 --port 47971 --inspector-port 0",
     "dry-run": "wrangler deploy --dry-run --outdir .build",
-    "test": "node --experimental-strip-types tests/unitRules.mjs && node --experimental-strip-types tests/roster.mjs && node --experimental-strip-types tests/routes.mts && node --experimental-strip-types tests/towns.mjs && node --experimental-strip-types tests/guests.mjs",
+    "test": "node --experimental-strip-types tests/unitRules.mjs && node --experimental-strip-types tests/roster.mjs && node --experimental-strip-types tests/routes.mts && node --experimental-strip-types tests/towns.mjs && node --experimental-strip-types tests/guests.mjs && node --experimental-transform-types tests/eras.mjs && node --experimental-strip-types tests/chatter.mjs && node --experimental-transform-types tests/siege.mjs",
     "wiki": "node --experimental-strip-types tools/wiki.mjs",
     "check:wiki": "npm run wiki -- --check"
   },

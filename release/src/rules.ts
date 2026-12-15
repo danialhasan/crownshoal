@@ -1,3 +1,5 @@
+import { beginProjects, useExtraMove } from './eras.ts'
+import { isDirection, type Direction, type EraPlan } from './eraPlan.ts'
 import { hasContacts, hasRoster, fullStart, additions, special, still, eyes, skipsSites, takesLand, landVehicle, wing, hull, shared, supportOnly, hasCoverRules, coverUnit, careBonus, surveyIssue, surveyCost, sectorOf, type Survey } from './unitRoles.ts'
 import { idleRestHP, logisticsEnabled, supplyNetwork } from './supply.ts'
 import { recruitDivision, releaseDivisionCity } from './divisions.ts'
@@ -121,6 +123,8 @@ export type CommandRecord = {
   reason: string
 }
 export type Settings = {
+  /** A solo setup input. Online rooms store each player's plan separately. */
+  eraPreference?: Direction
   rivals?: Lineup
   strongholds?: boolean
   fairOrders?: boolean
@@ -151,6 +155,8 @@ export const defaults: Settings = {
 export type Seat = { id: number; name: string; house: number; bot: boolean; rival?: Clan }
 export type Doctrine = 'western' | 'eastern' | 'european'
 export type Player = Seat & {
+  eraPlan?: EraPlan
+  eraLoss?: { id: number; kind: Kind }
   /** A visible art preference. Older matches derive their starting look from the public room. */
   doctrine?: Doctrine
   tint?: { color: string; shadow: string }
@@ -207,6 +213,9 @@ export type Cell = {
   chest?: boolean
 }
 export type Unit = {
+  eraMove?: number
+  eraSight?: number
+  eraSource?: number
   // Read compatibility for pre-2.6 worlds. These fields never grant an action.
   command?: Directive
   manual?: boolean
@@ -277,6 +286,7 @@ export type Game = {
   seed: number
 }
 export type Action =
+  | { type: 'eraDirection'; turn: number; pref: Direction }
   | { type: 'found'; turn: number; id: number; at: number }
   | { type: 'sam'; turn: number; id: number; at: number }
   | { type: 'doctrine'; turn: number; style: Doctrine }
@@ -288,7 +298,8 @@ export type Action =
   | { type: 'move' | 'attack'; id: number; at: number }
   | { type: 'train'; at: number; kind: Kind }
   | { type: 'build'; at: number; city?: number }
-  | { type: 'factory' | 'housing' | 'recover'; at: number }
+  | { type: 'factory' | 'housing'; at: number }
+  | { type: 'recover'; at: number; patient?: number }
   | { type: 'district'; at: number; district: District }
   | { type: 'construct'; at: number; work: Work }
   | { type: 'wall'; at: number }
@@ -591,10 +602,11 @@ export function canHouse(g: Game, c: Cell, p: number) {
 // into a second city's reach. No action points or free rest are consumed.
 export const recoveryCost = 4
 export const recoveryHP = (g: Game, u: Unit) => Math.min(2, maxHp(g, u) - u.hp)
-export function recoveryTargets(g: Game, c: Cell, p: number) {
+export function recoveryTargets(g: Game, c: Cell, p: number, patient?: number) {
   if (!c?.city || c.owner !== p || c.city.securing) return []
   return g.units.filter(
-    (u) => u.p === p && u.recoveredRound !== g.round && dist(c, g.cells[u.at]) <= 1 && recoveryHP(g, u) > 0,
+    (u) => u.p === p && (patient === undefined || u.id === patient) &&
+      u.recoveredRound !== g.round && dist(c, g.cells[u.at]) <= 1 && recoveryHP(g, u) > 0,
   )
 }
 export function marketValue(g: Game, c: Cell, city: Cell) {
@@ -1022,7 +1034,7 @@ export function shortOpening(g: Game) {
 }
 export function stride(g: Game, u: Unit) {
   if (shortOpening(g) && u.p === g.active && u.kind === 'scout') return 1
-  return troops[u.kind].move + (g.cells[u.at].terrain === 'sea' && has(g, u.p, 'sailing') ? 1 : 0)
+  return (u.eraMove ?? 0) + troops[u.kind].move + (g.cells[u.at].terrain === 'sea' && has(g, u.p, 'sailing') ? 1 : 0)
 }
 // A one-move crew can always enter an adjacent traversable tile. Share this
 // exception with division routing so its preview matches manual movement.
@@ -1633,6 +1645,9 @@ function win(g: Game, p: number, why: string) {
   note(g, p, 'won the match.')
 }
 function removeCasualty(g: Game, u: Unit) {
+  const player = g.players[u.p]
+  if (player?.eraPlan && player.eraPlan.next <= 5 && u.kind !== 'engineer' && u.id > (player.eraLoss?.id ?? -1))
+    player.eraLoss = { id: u.id, kind: u.kind }
   if (g.players[u.p]?.groups?.length) detachUnits(g, u.p, [u.id])
   g.units = g.units.filter((other) => other !== u)
 }
@@ -2002,7 +2017,11 @@ export function applyPreview(g: Game, p: number, a: Action, chart: ReadonlySet<n
   resolveAction(g, p, a, chart)
 }
 export function apply(g: Game, p: number, a: Action) {
+  const prior = g.turn
   resolveAction(g, p, a)
+  // An approved Campaign may itself issue an end order. Only the command
+  // that advanced the turn grants projects, never the outer approval.
+  if ((a.type === 'end' || a.type === 'resign') && prior !== g.turn) beginProjects(g)
 }
 function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number>) {
   let reconcileAll = true
@@ -2016,6 +2035,12 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
     return
   }
   check(p === g.active, 'Wait for your turn.')
+  if (a.type === 'eraDirection') {
+    check(!chart && !me.bot && me.eraPlan && me.eraPlan.next < me.eraPlan.choices.length &&
+      a.turn === g.turn && isDirection(a.pref), 'Choose a plan for your next era on your turn.')
+    me.eraPlan.pref = a.pref
+    return
+  }
   if (a.type === 'doctrine') {
     // Each seat has one turn per round. Return before any order, economy,
     // scouting or turn reconciliation so artwork is the only change.
@@ -2092,6 +2117,7 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
       const c = g.cells[a.at]
       if (a.type === 'move') {
         check(pathSearch(g, u, a.at, chart).ids.includes(a.at), 'That tile is out of reach.')
+        if (!chart && u.eraMove) useExtraMove(g, u, c.id)
         arrive(g, u, c)
       } else {
         const v = targets(g, u).find((b) => b.at === a.at)
@@ -2268,7 +2294,9 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
     }
     case 'recover': {
       const c = g.cells[a.at]
-      const crew = recoveryTargets(g, c, p)
+      check(a.patient === undefined || (me.eraPlan && Number.isSafeInteger(a.patient)),
+        'Select an injured crew in a new match.')
+      const crew = recoveryTargets(g, c, p, a.patient)
       check(crew.length, 'Choose a secured city with injured crews that have not recovered this round.')
       spend(recoveryCost * crew.length)
       let amount = 0

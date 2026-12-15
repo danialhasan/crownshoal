@@ -4,6 +4,7 @@ import type { Action, Game, Seat, Settings } from './rules.ts'
 // Online rooms count humans and computers together. Local sandbox has its own limits.
 export const roomCapacity = 64
 export type View = {
+  eraPreference?: Settings['eraPreference']
   beat?: Beat
   sync?: string
   local?: boolean
@@ -49,6 +50,7 @@ export type Order =
   | { op: 'transfer' | 'takeover' }
   | { op: 'ready'; ready?: boolean }
   | { op: 'bot'; count?: number }
+  | { op: 'eraPreference'; pref: NonNullable<Settings['eraPreference']> }
   | { op: 'configure'; settings: Settings }
   | { op: 'proposeExpansion'; name: string; botSeat?: number }
   | { op: 'renewExpansion'; proposal: number }

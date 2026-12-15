@@ -1,3 +1,4 @@
+import { canOffer } from './routeOffer.ts'
 import { hasPriority } from './unitRoles.ts'
 import { hasRoster } from './unitRoles.ts'
 import { wing, hull, hasCoverRules, coverUnit } from './unitRoles.ts'
@@ -42,6 +43,8 @@ type Brief = {
   route?: boolean
   trail?: number[]
   plotting?: boolean
+  passive?: boolean
+  quickMove?: (at: number) => number | undefined
   firstLeg?: number
   arrival?: string
   selectedStop?: number
@@ -96,12 +99,18 @@ export class Board {
     if (cache?.draft === draft && cache.game === this.g && cache.at === at) return cache.preview
     const unit = on(this.g,draft.origin)
     if (!unit || unit.p !== this.r.you) return draft
+    if(draft.passive && (this.walk.has(at) || this.hits.has(at) || this.r.contacts?.includes(at) ||
+       !canOffer(this.g,unit,this.r.you,at))) return draft
     const beside = this.seen.has(at) && !canLand(unit.kind,this.g.cells[at])
     const occupied = !!on(this.g,at)
     const trip = travelPlan(this.g,unit,at,1,undefined,beside || occupied ? 1 : 0)
     const eta = (trip.uncertain ? '≈ ' : '') + trip.turns + (trip.turns === 1 ? ' turn' : ' turns')
-    const arrival = trip.blocked ? 'Blocked' : occupied ? 'Occupied' : beside ? 'Beside · ' + eta : eta
-    const preview = { ...draft, pins:[at], trail:trip.path, firstLeg:unit.moved || unit.used ? undefined : trip.next,
+    if(draft.passive && (trip.blocked || trip.turns<2 || trip.next===undefined))return draft
+    const move = draft.quickMove?.(at)
+    const action = move !== undefined ? 'Click sends · Shift reviews' : 'Review'
+    const duration = trip.blocked ? 'Blocked' : occupied ? 'Occupied' : beside ? 'Beside · ' + eta : eta
+    const arrival = duration + ' · ' + action
+    const preview = { ...draft, pins:[at], trail:trip.path, firstLeg: draft.quickMove ? move : trip.next,
       arrival, steps:[], radius:undefined }
     this.projected = { draft, game:this.g, at, preview }
     return preview
@@ -242,7 +251,7 @@ export class Board {
     this.voice?.node.remove()
     this.voice = undefined
   }
-  speak(mode: Chatter, action: import('./rules.ts').Action | 'sample') {
+  speak(mode: Chatter, action: import('./rules.ts').Action | 'sample', previous?: Game) {
     if (action !== 'sample' && this.g.settings.trial?.pinehaven && this.g.settings.trial.campaign) return false
     if (mode === 'off' || document.hidden || this.drafting || this.watch() || this.shot) return false
     const now = performance.now()
@@ -265,7 +274,7 @@ export class Board {
         Math.min(166,this.w-20), this.w, this.h, sampleArea)) continue
       shown.add(u.id)
     }
-    const lines = exchange(this.g, this.r.you, this.visible, shown, action, this.chatCount, this.sel)
+    const lines = exchange(this.g, this.r.you, this.visible, shown, action, this.chatCount, this.sel, previous)
     if (!lines.length) return false
     this.chatCount++
     this.nextChat = now + (mode === 'lively' ? 6300 : 22000)
@@ -435,6 +444,7 @@ export class Board {
       this.focus(unit.at)
       return
     }
+    this.forgetOrdersView()
     this.pan = {
       start: performance.now(),
       fromX: this.x,
@@ -848,6 +858,24 @@ export class Board {
     if (!known.length) return this.fit()
     this.fitTiles(known, this.w / 2, this.h * .46, this.w - 50, Math.max(110, this.h - 210))
   }
+  // Keep the first view across successive order previews. A different
+  // camera move (including a drag, zoom, resize or Fit) ends that history.
+  private beforeOrders?: Point & { z: number }
+  private forgetOrdersView() {
+    if (!this.beforeOrders) return
+    this.beforeOrders = undefined
+    document.getElementById('zoom')?.removeAttribute('data-return-view')
+  }
+  returnView() {
+    const saved = this.beforeOrders
+    if (!saved || this.shot) return
+    this.pan = undefined
+    this.x = saved.x
+    this.y = saved.y
+    this.z = saved.z
+    this.forgetOrdersView()
+    this.invalidate()
+  }
   fitOrders() {
     const b = this.brief
     if (!b?.steps || this.drafting) return
@@ -858,7 +886,12 @@ export class Board {
     }
     // Keep a close view of the action, even when the final goal is far away.
     if (!b.single) for (const id of b.pins) tiles.add(id)
+    const saved = this.beforeOrders ?? { x: this.x, y: this.y, z: this.z }
     this.fitAbovePanel([...tiles])
+    if (saved.x !== this.x || saved.y !== this.y || saved.z !== this.z) {
+      this.beforeOrders = saved
+      document.getElementById('zoom')?.setAttribute('data-return-view', '')
+    }
   }
   showExchange(a:number,b:number) {
     if (!hasRoster(this.g.settings) || !this.visible.has(a) || !this.visible.has(b))return
@@ -957,6 +990,7 @@ export class Board {
     this.clamp()
   }
   private clamp() {
+    this.forgetOrdersView()
     this.invalidate()
     const bx = this.z * 80 * this.g.radius,
       by = this.z * 48 * this.g.radius
@@ -1290,6 +1324,8 @@ export class Board {
     this.pickedRoute = undefined
     if (!this.drafting && !this.watch() && u?.p === this.r.you && this.visible.has(u.at)) {
       const group = groupFor(this.g, this.r.you, u.id)
+      if (!group && ready && this.g.settings.strongholds && !u.used && !u.moved)
+        this.pickedRoute={origin:id,pins:[],route:true,plotting:true,passive:true}
       if (group) {
         if (group.job === 'move' || group.job === 'capture')
           this.pickedRoute = { origin: id, pins: group.targets, route: true }
@@ -1977,7 +2013,10 @@ export class Board {
     if (!detailShot && (!this.armyMarkers.length || style.names !== 'auto' || this.focusHouse >= 0))
       this.political.labelsOn(ctx, this.g, this.z, this.focusHouse, this.unitPicks)
     const visibleRoute = this.brief ?? (!this.drafting && this.goal < 0 ? this.pickedRoute : undefined)
-    if (!shot && visibleRoute) this.drawBriefing(this.plottedRoute(visibleRoute))
+    if (!shot && visibleRoute) {
+      const r=this.plottedRoute(visibleRoute)
+      if (!r.passive || r.pins.length) this.drawBriefing(r)
+    }
     // A defeated token briefly fades at its last permitted position, so impact is readable.
     this.tankScene?.draw(ctx,now,this.cue)
     const living = this.pieces,

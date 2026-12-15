@@ -8,7 +8,8 @@ function tool(action: string, image: string, label: string, hint: string, key = 
 const view = tool('display', 'group', 'View', 'View (L) · Map display, army counts and sound', 'L') +
   tool('plus', 'plus', 'In', 'Zoom in') +
   tool('center', 'center', 'Fit', 'Fit map · Stop following · WASD pans') +
-  tool('minus', 'minus', 'Out', 'Zoom out')
+  tool('minus', 'minus', 'Out', 'Zoom out') +
+  tool('returnView', 'back', 'Return', 'Return to the view before reviewing orders')
 const hq = tool('keep:hq', 'flag', 'HQ', 'HQ (H) · Headquarters for divisions and towns', 'H')
 
 export function mapTools(game?: Game, seat = -1, drafting = false) {

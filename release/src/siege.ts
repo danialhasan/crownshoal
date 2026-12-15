@@ -1,5 +1,5 @@
 import { takesLand } from './unitRoles.ts'
-import type { Cell, Game, Unit } from './rules.ts'
+import { cities, type Cell, type Game, type Unit } from './rules.ts'
 
 // Use only units from the player's current projected view. A neighboring unit
 // and an occupier that can claim the town are two different warnings.
@@ -13,4 +13,13 @@ export function occupiedTown(g: Game, player: number) {
     const cell = g.cells[u.at]
     if (u.p !== player && cell?.owner === player && occupying(cell, u)) return cell
   }
+}
+
+// An occupied home also blocks recruitment at its forward bases. Check every
+// owned town so a second training site or a surviving crew keeps its controls.
+export function waitingOutSiege(g: Game, player: number) {
+  if (g.active !== player || g.winner !== null || g.players[player].out ||
+      g.units.some(u => u.p === player)) return false
+  const homes = cities(g, player)
+  return homes.length > 0 && homes.every(c => g.units.some(u => occupying(c, u)))
 }

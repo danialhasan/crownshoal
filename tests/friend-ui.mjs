@@ -104,7 +104,7 @@ async function rehearse(size) {
   try {
     phase = 'host'
     const host = await open(0,base)
-    assert((await host.locator('#game-version').textContent()).includes('v2.7.7'))
+    assert((await host.locator('#game-version').textContent()).includes('v2.8.0'))
     await act(0,'host')
     const opening = size%2===0 ? 'ready' : 'works'
     await host.locator('#setup #era').selectOption(opening)

@@ -10,6 +10,8 @@ Crownshoal is a turn-based strategy game set on a chain of islands. Explore the 
 
 Choose **Play solo → Build up → Beacon race**. Select your Scout and move toward a lighthouse. To travel farther, choose **Route** and hover over a distant tile. A numbered stop can take several turns to reach. Leave your Engineer on a neutral town to claim it next turn.
 
+New games start with **Adapt**. It picks free projects as you reach each era. Open [Research](wiki/Research.md) to favor **Build** or **Explore** for future projects. Existing matches keep their original rules.
+
 - [Your first game](wiki/Getting-Started.md) covers the three ways to win.
 - [Orders and divisions](wiki/Orders.md) explains how to queue stops, review actions and keep a group on one objective.
 - [The unit guide](wiki/Units.md) compares all 20 pieces, with cost, movement, health, range and unlocks.
