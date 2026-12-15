@@ -2,9 +2,20 @@
 
 If you see **Cut off**, the unit can still move and act. What changes is how much health it regains from resting. Supply is an optional match setting.
 
+## What do the diamonds mean?
+
+The small cyan diamonds mark tiles your supplies reach. A unit can move beyond them, but it will recover more slowly there. Press **V** or choose **Game menu → Supply lines** to show or hide the overlay.
+
+| Map symbol | Meaning |
+| --- | --- |
+| Small cyan diamond | This tile is supplied. A blue dot that appears when you select a unit shows a possible move instead. |
+| Large cyan outline | A city supplies this tile or a relay extends a route here. An outlined Engineer can carry supplies up to two more land steps. |
+| Dashed yellow line | This is the supply route from the selected tile back to a city. |
+| Orange outline around your unit | This crew is cut off. Move it back to a marked tile or reconnect the line. |
+
 ## Follow a route
 
-Open **Game menu → Supply lines** or press **V**. Select a crew to see which town supplies it. The game draws routes automatically through charted tiles. Visible hostile crews can block a tile. When a route opens again, the unit reconnects without a new order.
+With the overlay on, select a crew to see which town supplies it. The game draws routes automatically through charted tiles. Visible hostile crews can block a tile. When a route opens again, the unit reconnects without a new order.
 
 - A secured city supplies four land steps unless a hostile crew occupies it.
 - A connected **Forward base** extends the line four more steps. A supplied **Engineer** can extend it by up to two more land steps.

@@ -15,7 +15,7 @@ If this is your first turn, **select your Scout**, look for a lighthouse, then t
 | I need to compare cost, movement, range and roles. | [All 20 units](Units.md) |
 | I want to know what a discovery unlocks or what a building costs. | [Research and buildings](Research.md) |
 | I see a question mark on the map. | [Fog, shared sight and surveys](Visibility.md) |
-| A unit is cut off or missing health. | [Supply lines and recovery](Supply.md) |
+| What do the cyan diamonds mean? Why is a unit cut off? | [Supply lines and recovery](Supply.md) |
 
 ## During a turn
 
