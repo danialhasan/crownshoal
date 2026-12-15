@@ -1,0 +1,10 @@
+.unit-keys { display:grid; gap:4px; color:#ffe69a; font-weight:800 }
+.unit-keys > div:last-child { display:flex; gap:4px; flex-wrap:wrap }
+.unit-keys button {
+  background:#153e69; color:#d9eeff; font:inherit; font-size:13px; flex:1 0 auto;
+  border-radius:5px; padding:4px 6px; min-width:30px; min-height:32px;
+}
+.unit-keys button:enabled:is(:hover,:focus-visible) { background:#235b90; color:white }
+.unit-keys button:disabled { opacity:.55 }
+.unit-keys [data-do="unitKey-enter"]:enabled { color:#ffe69a; background:#235079 }
+@media (pointer:coarse) { .unit-keys button { min-height:40px; min-width:40px } }

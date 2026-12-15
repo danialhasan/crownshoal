@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target":"ES2023", "module":"ESNext", "lib":["ES2023"], "strict":true, "moduleResolution":"Bundler",
+    "skipLibCheck":true, "noEmit":true, "allowImportingTsExtensions":true,
+    "types":["./worker-configuration.d.ts","./app/node_modules/@types/node"]
+  },
+  "include": ["index.ts", "room.ts", "feedback.ts","worker-configuration.d.ts"]
+}

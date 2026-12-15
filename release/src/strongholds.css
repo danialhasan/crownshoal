@@ -1,0 +1,158 @@
+/* The command desk shares the map's pixel controls and system palette. */
+.drill-link.help-link {
+  color: #ffe381;
+  font-size: clamp(21px,3.1vh,28px);
+  padding: 4px 12px;
+  background: #0c305dca;
+  box-shadow: 0 2px 0 #08234b;
+}
+#zoom [data-do="keep:hq"] { color: #ffdf65; margin-bottom: 4px }
+.keep { display: flex; flex-direction: column; gap: 11px; min-width: 0 }
+.keep small, .keep-project small, .keep-map small { display: block; color: #c0dcf9; line-height: 1.27 }
+.keep p { font-size: 16px; margin: 0 }
+.keep h3, .keep-project h3 { font-weight: 400; font-size: 25px; line-height: .98; color: #ffebaa }
+.keep h3 + small, .keep-project h3 + small { margin-top: 5px }
+.keep h3.keep-section { color: #89eee0; margin: 4px 0 -2px; font-size: 26px }
+.keep-line, .keep-top, .keep-project, .keep-work-title, .keep-bottom,
+.keep-choices, .keep-buy, .keep-city-actions {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+}
+.keep-top { justify-content: space-between; font-size: 15px; color: #c7e3ff; font-weight: 800 }
+.keep-top .keep-grow { text-align: center }
+.keep-turn.btn { font-size: 34px; padding: 0 12px 7px; min-width: 40px }
+.keep-stat { display: inline-flex; align-items: center; color: #e3efff; font: 400 24px/1 var(--pixel); gap: 3px }
+.keep .money, .keep-map .money { display: inline-flex; font-size: 24px; line-height: 1; gap: 3px; align-items: center }
+.keep .money .icon, .keep-map .money .icon { width: .8em; height: .8em }
+.keep-line, .keep-project, .keep-work, .keep-pool {
+  background: #0b264e;
+  padding: 10px;
+  box-shadow: inset 0 -2px #285683, inset 0 2px #061e41;
+}
+.keep-grow { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.keep-art, .keep-unit {
+  flex: none; display: inline-flex; width: 56px; height: 48px;
+  align-items: center; justify-content: center; font-size: 36px;
+}
+.keep-art canvas, .keep-unit canvas { image-rendering: pixelated; object-fit: contain; max-width: 100%; max-height: 100% }
+.keep-unit { width: 46px; height: 46px }
+.keep-tabs { display: flex; align-items: stretch; gap: 3px; background: #071d3f; padding: 4px; min-width: 0 }
+.keep-tabs button {
+  color: #d4e7ff; background: #123867; flex: 1 1 0; min-width: 0;
+  min-height: 41px; padding: 6px 5px; font: 400 24px/.95 var(--pixel);
+  box-shadow: inset 0 -3px #0a2a54, inset 0 2px #2d5e92;
+}
+.keep-tabs button[aria-pressed="true"] {
+  background: #6fe1cb; color: #08264d;
+  box-shadow: inset 0 -3px #269d99, inset 0 2px #a2f8df;
+}
+.keep-missions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.keep-missions button { padding-inline: 3px; font-size: 22px }
+.keep-radius { flex: none; min-width: 134px }
+.keep-radius button { min-height: 37px; font-size: 23px; min-width: 36px }
+.keep-range { display: grid; gap: 5px; margin-left: auto }
+.keep-range small { color: #89eee0; text-align: center; font-weight: 800 }
+.keep .keep-follower { border-left: 3px solid #6fe1cb }
+.keep-unit-link { flex-wrap: wrap }
+.keep-unit-link .keep-grow { flex: 1 1 180px }
+.btn.squad-link { color: #d4fff6; --fill: #0a606b; --edgecolor: #2da5a2; --hi: #74e5d5; --low: #063a4f }
+.keep-works { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px }
+.keep-work { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 9px 12px 12px }
+.keep-work.built, .keep-line.keep-repeat { background: #0c3b51; box-shadow: inset 0 -2px #2e807d, inset 0 2px #0b263f }
+.keep-work .keep-buy { margin-top: auto }
+.keep-buy .btn, .keep-bottom .btn, .keep-city-actions .btn { flex: 1 1 auto }
+.keep-wide { width: 100% }
+.keep-bottom { justify-content: center; flex-wrap: wrap; row-gap: 5px }
+.keep-n { color: #99c7ee; font: 400 25px/1 var(--pixel) }
+.keep-order .keep-choices .btn { min-width: 40px; font: 700 20px/1 sans-serif; padding: 7px 8px 10px }
+.keep-alert { color: #ffdf89; font-size: 15px; background: #442f3d; padding: 8px 10px; border-left: 4px solid #ee9f4a }
+.keep-pool summary { cursor: pointer; font: 400 24px/1 var(--pixel); color: #ffdf75; padding: 6px 0 }
+.keep-pool[open] .keep-line { margin-top: 8px }
+#details.keep-map { width: max-content; max-width: min(660px,94vw); min-width: min(460px,90vw); align-items: center }
+#details.keep-map .keep-grow { flex: 1 1 155px }
+#details.keep-map .keep-bottom { flex: 1 1 auto }
+#details.selected > .row:not(.left) { flex-wrap: wrap; justify-content: center; row-gap: 4px }
+@media(max-width:620px) {
+  .keep .keep-unit-link .keep-grow { flex-basis: 100% }
+  .keep-unit-link .btn { flex: 1 }
+  .keep-follower .keep-choices { width: 100% }
+  .keep-follower .keep-choices .btn { flex: 1 1 auto }
+  .keep { gap: 8px }
+  .keep-top { font-size: 12px; line-height: 1.2; gap: 5px }
+  .keep h3, .keep-project h3 { font-size: 22px }
+  .keep small, .keep-project small { font-size: 13px }
+  .keep-line, .keep-project, .keep-bottom, .keep-city-actions, .keep-choices, .keep-buy { gap: 5px }
+  .keep .btn.compact, .keep-project .btn.compact, .keep-city-actions .btn.compact, .keep-resource .btn.compact {
+    min-height: 41px; padding: 8px 9px 11px; font-size: 20px;
+  }
+  .keep .keep-turn.btn { font-size: 28px; padding: 0 9px 6px; min-width: 33px }
+  .keep-line, .keep-project { flex-wrap: wrap; padding: 9px 8px }
+  .keep-line .keep-grow, .keep-project .keep-grow { flex: 1 1 95px }
+  .keep-line .keep-choices, .keep-project .keep-choices { margin-left: auto }
+  .keep-project .keep-choices .btn { flex: 1 }
+  .keep-project .keep-choices { width: 100% }
+  .keep-town .keep-choices, .keep-training .keep-choices { width: 100% }
+  .keep-town .keep-choices .btn { flex: 1 }
+  .keep-training .keep-choices .btn { flex: 1 1 auto; padding-inline: 5px }
+  .keep-resource { flex-wrap: wrap; gap: 6px }
+  .keep-resource .grow { flex-basis: 100% }
+  .keep-resource .btn { flex: 1 }
+  .keep-tabs button { font-size: 21px }
+  .keep-missions button { min-height: 41px }
+  .keep-radius { min-width: 118px }
+  .keep-radius button { min-width: 32px }
+  .keep-art { width: 48px; height: 42px }
+  .keep-unit { width: 36px; height: 39px }
+  .keep-top .money, .keep-stat { font-size: 20px }
+  .keep-works { grid-template-columns: 1fr; gap: 7px }
+  .keep-work { padding: 8px 10px 11px; gap: 6px }
+  #details.keep-map .keep-grow { flex-basis: 100%; text-align: center }
+  #details.keep-map .keep-bottom { width: 100% }
+  #details.keep-map .keep-bottom .btn { min-height: 40px }
+}
+@media(max-width:370px) {
+  .keep-objective .keep-range { width: 100% }
+  .keep .btn.compact, .keep-city-actions .btn.compact { font-size: 19px; padding-inline: 7px }
+  .keep-tabs button { font-size: 19px; padding-inline: 3px }
+  .keep-missions { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .keep-line .keep-choices { width: 100% }
+  .keep-line .keep-choices .btn { flex: 1 }
+  .keep-order .keep-choices { width: auto }
+  .keep-order .keep-art, .keep-order .keep-unit { display: none }
+}
+/* The small-screen grid starts below the status bar. A percentage offset
+   let the lower edge of Zoom out land on End turn in short landscapes. */
+@media (max-height: 540px) and (orientation: landscape), (max-width: 655px) and (orientation: portrait) {
+  #zoom [data-do="keep:hq"] { position: absolute; right: calc(100% + 4px); top: 0; margin-bottom: 0 }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #details.keep-map {
+    min-width: 0;
+    max-width: min(49%, calc(100% - 290px - var(--safe-left) - var(--safe-right)));
+    flex-wrap: wrap;
+  }
+  #details.keep-map .keep-grow { flex-basis: 100%; text-align: center }
+  #details.keep-map .btn { min-width: 0; padding-inline: 8px }
+}
+@media (max-height: 308px) and (orientation: landscape) {
+  #zoom:has([data-do="keep:hq"]) { grid-template-columns: repeat(2,36px); gap: 2px }
+  #zoom:has([data-do="keep:hq"]) button { min-height: 36px; width: 36px }
+}
+
+
+.keep-release { margin-block: 12px 18px; padding: 12px; border: 1px solid var(--line, #536176); border-radius: 10px }
+.keep-release .keep-line { flex-wrap: wrap }
+.keep-release-confirm { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line, #536176) }
+.keep-release-confirm .keep-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
+.keep-release .btn { min-height: 44px }
+@media (max-width: 480px) {
+  .keep-release .keep-grow { flex-basis: 100% }
+  .keep-release .btn { flex: 1 }
+}
+
+/* Each proposed move can be inspected in place on a crowded board. */
+.keep .keep-proposal { flex-wrap: nowrap }
+.keep-proposal .keep-grow { min-width: 0; overflow-wrap: anywhere }
+.keep-proposal .squad-link { flex: none; min-height: 42px }
+#details.keep-map .keep-bottom .order-step { font-size: 28px; line-height: 1; flex: 0 0 46px; min-height: 44px }
+#details.keep-map .keep-bottom:has(.order-step) { flex-wrap: nowrap; min-width: 0; align-items: stretch }
+#details.keep-map .keep-bottom:has(.order-step) .btn:not(.order-step) { flex: 1 1 auto; min-width: 54px }

@@ -1,0 +1,31 @@
+{
+  "name": "crownshoal",
+  "version": "2.7.6",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && vite build && esbuild server/main.ts --bundle --platform=node --banner:js=\"import {createRequire as __requireNode} from 'node:module';const require=__requireNode(import.meta.url);\"  --format=esm --minify --outfile=build/server.mjs",
+    "start": "node build/server.mjs",
+    "dev": "tsx server/main.ts",
+    "build:portable": "tsc --noEmit && vite build --mode portable && node tools/standalone.mjs && node tools/pwa.mjs",
+    "build:hosted": "VITE_HOSTED=1 npm run build && VITE_HOSTED=1 vite build --mode portable && node tools/hosted.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jersey-10": "5.3.1",
+    "@fontsource/nunito-sans": "5.3.1",
+    "effect": "3.22.6",
+    "tsx": "^4.21.0",
+    "ws": "8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/ws": "8.18.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.58.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.0"
+  }
+}

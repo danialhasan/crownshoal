@@ -1,0 +1,62 @@
+// Use two views of the same synthetic room to reproduce a poll during editing.
+import assert from 'node:assert/strict'
+import { make } from './routeFixture.mts'
+import { GroupUI } from '../release/src/groupUI.ts'
+import { create, change, view } from '../release/server/rooms.ts'
+const {g,u,at,add,task,reveal,finish}=make()
+const other=add(-4,0)
+reveal()
+const now=100000, {room,key}=create({op:'create',house:0,name:'one',settings:g.settings}, 'ABCDEF',now)
+const b=change(room,{op:'join',house:1,name:'two'},now)
+room.game=g
+const send=(action,rev=room.rev)=>change(room,{op:'play',key,action,rev},now)
+const noop=()=>{}
+let ui=new GroupUI({state:()=>({g:view(room,key,now).game,p:0,turn:true}),board:()=>({briefing:noop,markGroup:noop,fitOrders:noop,cancelBox:noop}),ready:()=>true,modal:()=>'',clear:noop,play:send,close:noop,details:noop,toast:noop})
+ui.click('group:route:1')
+ui.pick(other.at)
+ui.click('group:more')
+ui.pick(at(1).id)
+
+assert.match(ui.bar(),/Occupied · waiting/)
+assert.doesNotMatch(ui.bar(),/At stop/)
+const rev=room.rev
+send({type:'groupOrder',order:task([at(5).id],[1,2])})
+send({type:'division',id:1,division:{name:'Gulls',mode:'auto',roe:'return',cities:[]}})
+assert.throws(()=>send({type:'groupOrder',order:task([at(2).id])},rev),/room changed/i)
+ui.refresh()
+assert.equal(ui.open,false)
+ui.click('group:save')
+assert.deepEqual(g.players[0].groups[0].members,[1,2])
+assert.equal(g.players[0].groups[0].division.name,'Gulls')
+send({type:'releaseGroup',id:1})
+send({type:'groupOrder',order:task([other.at,at(2).id])})
+ui.click('group:route:1')
+assert.match(ui.bar(),/Occupied · waiting/)
+send({type:'dispatchGroup',id:2})
+finish()
+assert.equal(u.at,at(-5,0).id)
+assert.equal(g.players[0].groups[0].targets[0],other.at)
+ui.reset()
+ui.click('group:route:1')
+ui.click('group:edit')
+send({type:'groupOrder',order:task([at(3).id])})
+ui.refresh()
+assert.equal(ui.open,false)
+assert(!view(room,b.key,now).game.players[0].groups)
+send({type:'releaseGroup',id:2})
+ui.click('group:route:1')
+ui.pick(at(1).id)
+send({type:'groupOrder',order:task([at(4).id,at(5).id])})
+// A racing commit is rejected even before the next repaint.
+ui.click('group:save')
+assert.equal(ui.open,false)
+assert.deepEqual(g.players[0].groups[0].targets,[at(4).id,at(5).id])
+send({type:'releaseGroup',id:3})
+ui.click('group:route:1')
+ui.pick(at(1).id)
+// Even if a host has not repainted yet, the prior turn's draft cannot commit.
+finish()
+ui.click('group:save')
+assert.equal(ui.open,false)
+assert(!g.players[0].groups?.length)
+console.log('PASS route revision, cross-tab division assignment, occupied stops, privacy and revalidation.')

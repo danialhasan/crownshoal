@@ -1,0 +1,36 @@
+#actionbar .sw-expand{--fill:#0c5e69;--edgecolor:#2da5a2;--hi:#74e5d5;--low:#063a4f;color:#affff1;gap:7px}
+.sw-scene{min-height:112px;display:flex;justify-content:flex-end;align-items:flex-start;flex-direction:column;padding:14px;box-shadow:inset 0 0 0 3px #031732;background:linear-gradient(0deg,#031732fa,transparent),url('/harbor.webp') center 42%/cover;color:white}
+.sw-scene strong{font:40px/1 'Jersey 10',sans-serif;color:#ffde77;text-shadow:0 3px #10213f}
+.sw-options .btn{justify-content:center;width:100%;gap:8px}
+
+#wake-view{display:block;position:fixed;inset:0;border:none;width:100%;height:100dvh;background:#09264b;z-index:1000000}
+@media(max-width:410px){#actionbar>.row:first-child .btn{width:40px;min-width:38px;padding-inline:2px}#actionbar .row{gap:5px}}
+@media(max-width:359px){#actionbar>.row:first-child .btn{width:36px;min-width:32px}#actionbar .btn[data-do=end]{padding-inline:6px}#actionbar [data-do=end] .icon{display:none}}
+/* Fit the additional globe into the same bar without pushing the unit off it. */
+@media (min-width:851px) and (max-width:1359px) {
+  body.match #app:has(.unit-card) #actionbar .sw-expand { width:48px;min-width:44px;padding-inline:4px }
+  body.match #app:has(.unit-card) #actionbar .sw-expand span {display:none}
+}
+@media (min-width:1011px) and (max-width:1069px) {
+  body.match #app:has(.unit-card) #actionbar > .row:first-child .btn span {display:none}
+  body.match #app:has(.unit-card) #actionbar > .row:first-child .btn {width:48px;min-width:44px;padding-inline:4px}
+}
+#setup .sw-starts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 4px}
+#setup .sw-starts .btn{min-width:0;gap:10px;justify-content:flex-start;min-height:68px;padding:9px 12px;text-align:left;line-height:1.04;font-size:27px}
+#setup .sw-starts .sw-naval{--fill:#09646a;--edgecolor:#2da5a2;--hi:#74e5d5;--low:#063a4f}
+#setup .sw-starts .btn>span {flex:1 0 auto}
+#setup .sw-starts small {display:block;margin-top:4px;font-family:'Nunito Sans', sans-serif;color:#d1edff;font-size:14px;font-weight:700;text-shadow:none;line-height:1.2}
+#setup .sw-starts .btn>.icon:first-child{width:30px;height:30px;color:#88f6e6}
+#setup .sw-starts .btn>.icon:last-child{width:15px;color:#ffda76}
+#setup .sw-divider{display:flex;align-items:center;color:#ffdf81;gap:12px;font:26px/1 'Jersey 10',sans-serif;margin-top:6px}
+#setup .sw-divider:after{content:'';flex:1;height:2px;background:#416696}
+@media(max-width:555px){
+ #setup .sw-starts{gap:9px}
+ #setup .sw-starts .btn{gap:4px;padding-inline:5px;font-size:24px;justify-content:center;text-align:center}
+ #setup .sw-starts .btn .icon{display:none}
+ #setup .sw-starts small{font-size:12px}
+}
+@media(max-width:350px){
+ #setup .sw-starts small{font-size:11px}
+ #setup .sw-starts .btn{font-size:22px}
+}

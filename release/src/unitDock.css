@@ -1,0 +1,84 @@
+/* Only use space the action bar actually leaves open. The map under the old
+   floating card stays clickable. Tiny screens retain their single stack. */
+body.match #details.unit-card[data-between] {
+  left: var(--dock-center);
+  bottom: var(--dock-bottom);
+  width: var(--dock-room);
+  max-width: var(--dock-room);
+  min-width: 0;
+  padding: 10px 12px 12px;
+  gap: 5px;
+  --unit-type: 13px;
+}
+body.match #details[data-between].unit-card .unit-header {
+  grid-template-columns: 47px minmax(0,1fr) auto auto;
+  gap: 1px 8px;
+}
+body.match #details[data-between].unit-card .unit-portrait { height:43px }
+body.match #details[data-between].unit-card .unit-portrait canvas { width:52px }
+body.match #details[data-between].unit-card .unit-name h3 { font-size:25px }
+body.match #details[data-between].unit-card .unit-stats>span+span { padding-left:6px; margin-left:6px }
+body.match #details[data-between].unit-card .unit-actions .btn { font-size:20px; padding:7px 10px 10px; min-height:38px }
+body.match #details[data-between].unit-card .unit-header .square { min-height:34px; width:34px; font-size:13px }
+body.match #details[data-between].unit-card .unit-colors .house-id { height:25px; width:27px; flex-basis:27px; font-size:20px }
+body.match #details[data-between].unit-card .unit-actions { gap:4px; margin:0 }
+body.match #details.unit-card.quiet-card.crew-only[data-between] .unit-notes {
+  position:absolute; width:1px;height:1px; clip-path:inset(50%);overflow:hidden; white-space:nowrap; padding:0
+}
+body.match #details.unit-card.quiet-card[data-wide]:has(.unit-actions):not(:has(.unit-actions button:nth-child(4))) {
+  grid-template-columns: 48px minmax(158px,1fr) auto minmax(0,1.2fr) 35px;
+  grid-template-areas:'art title house actions exit' 'art stats stats actions exit';
+  align-items:center;
+  gap: 1px 6px;
+  padding: 9px 10px 11px;
+  --unit-type: 13px;
+}
+body.match #details.unit-card.quiet-card[data-wide]:has(.unit-actions):not(:has(.unit-actions button:nth-child(4))) .unit-header { display:contents }
+body.match #details.unit-card.quiet-card[data-wide]:not(:has(.unit-actions button:nth-child(4))) .unit-actions {grid-area:actions; align-self:center;justify-content:end}
+body.match #details.unit-card.quiet-card[data-wide] .unit-actions .btn { font-size:21px; padding:8px 11px 11px; min-height:42px; flex:1 1 auto }
+body.match #details[data-wide].quiet-card .unit-stats>span+span { margin-left:5px; padding-left:5px; border-width:1px }
+body.match #details[data-wide].quiet-card .unit-header .square { width:35px; min-height:41px }
+body.match #details[data-wide].quiet-card .unit-colors { align-self:start; justify-self:end }
+body.match #details[data-wide].quiet-card .unit-colors .house-id {height:23px;width:27px;font-size:20px}
+@media (min-width: 851px) and (max-width: 1010px) {
+  body.match #app:has(.unit-card) #actionbar > .row:first-child .btn span {display:none}
+  body.match #app:has(.unit-card) #actionbar > .row:first-child .btn {width:48px;min-width:44px;padding-inline:4px}
+}
+@media (max-width: 655px) and (orientation: portrait) {
+  body.match #details.unit-card.quiet-card {bottom:calc(80px + var(--safe-bottom));padding:9px 12px 12px;gap:4px}
+  body.match #details.unit-card.quiet-card .unit-portrait {height:35px}
+  body.match #details.unit-card.quiet-card .unit-header {row-gap:2px}
+  body.match #details.unit-card.quiet-card .unit-portrait canvas {width:47px}
+  body.match #details.unit-card.quiet-card.crew-only .unit-notes {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+}
+
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-actions .btn {
+  font-size:18px; padding-inline:6px; min-height:40px
+}
+body.match #details.unit-card[data-wide][data-slim].quiet-card { --unit-type:12px }
+body.match #details.unit-card[data-wide][data-slim].quiet-card:has(.unit-actions):not(:has(.unit-actions button:nth-child(4))) {
+  grid-template-columns:42px 27px minmax(0,1fr) minmax(193px,1.21fr) 35px;
+  grid-template-areas:'art house title actions exit' 'art stats stats actions exit';
+  column-gap:4px;
+}
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-name h3 {font-size:23px}
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-colors {align-self:center}
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-colors .house-id {font-size:18px; height:21px; flex-basis:24px}
+@media (orientation:landscape) and (max-height:540px) {
+  body.match #details.unit-card.crew-only.quiet-card .unit-notes {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+}
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-stats {column-gap:6px}
+body.match #details.unit-card[data-wide][data-slim].quiet-card .unit-stats > span+span {margin:0; padding:0; border:0}
+
+body.match #details.unit-card.quiet-card > :is(.unit-notes,.unit-care) {display:none}
+#details button.unit-portrait {border:0;padding:0;position:relative;min-width:0;cursor:pointer;color:#06234a}
+#details button.unit-portrait::after {position:absolute;content:'i';bottom:0;right:0;background:#ffe18a;border:1px solid #061731;border-radius:50%;width:15px;height:15px;text-align:center;line-height:15px;font-size:13px;font-weight:900;text-shadow:none}
+#details button.unit-portrait[aria-expanded=true]::after{content:'−';background:#8af3de}
+#details button.unit-portrait:hover,#details button.unit-portrait:focus-visible{box-shadow:inset 0 0 0 3px #ffe596}
+body.match #details.unit-card[data-wide].quiet-card .unit-actions .btn{padding-inline:7px;font-size:20px;white-space:normal;line-height:.95}
+body.match #details.unit-card[data-slim].quiet-card .unit-actions .btn{font-size:18px;padding-inline:5px}
+body.match #details.unit-card[data-wide].quiet-card .unit-actions:not(:has(button:nth-child(4))) {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+body.match #details.unit-card[data-wide].quiet-card .unit-actions:not(:has(button:nth-child(3))) {grid-template-columns:repeat(2,minmax(0,1fr))}
+body.match #details.unit-card[data-wide].quiet-card .unit-actions:not(:has(button:nth-child(2))) {grid-template-columns:1fr}
+body.match #details.unit-card[data-wide].quiet-card .unit-actions .btn {min-width:0;overflow-wrap:normal;white-space:normal;text-wrap:balance;padding:5px 4px 8px;font-size:19px}
+body.match #details.unit-card[data-slim].quiet-card .unit-actions .btn {font-size:17px;padding-inline:3px}

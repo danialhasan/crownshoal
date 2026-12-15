@@ -1,0 +1,57 @@
+# Research
+
+Open **Research** and select a discovery to see its prerequisite and current price. Each city after your first adds 1 gold to the base cost. Each Library subtracts 1. The final price cannot fall below 2 gold.
+
+For example, with three cities and one Library, **Drill** costs 7 gold. Learn **Tactics** first. When Drill finishes, your existing [units](Units.md) get the health bonus too.
+
+## All 18 discoveries
+
+| Discovery | Gold | Requires | Unlocks | Effect |
+| --- | --- | --- | --- | --- |
+| Trade | 4 | None | — | Earn 1 extra gold per city. |
+| Masonry | 6 | Trade | — | Open mines. Your cities reduce incoming damage by 1. Defensive bonuses do not stack. |
+| Guilds | 9 | Masonry | — | Recruit any unit for 1 less gold. |
+| Sailing | 4 | None | Battleship | Build fisheries, cross deep water for 1 move and gain 1 move at sea. |
+| Shipbuilding | 6 | Sailing | — | Your crews take 1 less damage at sea. Defensive bonuses do not stack. |
+| Flagships | 9 | Shipbuilding | Missile destroyer | All ships have at least 2 range and deal 1 extra damage. |
+| Trailcraft | 4 | None | Survey drone | Cross forests and hills for 1 move, and gain 1 extra sight. |
+| Riding | 6 | Trailcraft | Rider | Train fast Riders. |
+| Star lore | 9 | Riding | AWACS, Mage | Mages hit from 3 tiles if still. Resting restores 2 more health. |
+| Tactics | 4 | None | Ranger, Engineer infantry | Train Rangers who can hit from 2 tiles away. |
+| Drill | 6 | Tactics | Tank destroyer, Skyguard | Trained crews receive 2 more health, including existing units. |
+| Steel | 9 | Drill | Titan, Tank, Railgun, Missile jet | Train Titans with 12 base health and 5 power. |
+| Raiding | 3 | None | Corsair | Train fast, fragile Corsairs for 3 gold. |
+| Salvage | 5 | Raiding | — | Earn 2 extra gold from wrecks and 1 per defeated crew. |
+| Blockade | 8 | Salvage | — | Your crews also shut down adjacent enemy markets. |
+| Cultivation | 4 | None | — | Harvests in cities with zero population cost 1 less gold. |
+| Granaries | 6 | Cultivation | Recovery truck | Resting on or beside a friendly city restores 2 more health. |
+| Planning | 9 | Granaries | Space Force survey | A level 3 city can build both a market and a watchtower. |
+
+Some units also need a factory. Check the [unit table](Units.md) before spending your last gold. Planning lets you spend 3 gold on a [region survey](Visibility.md) once a turn.
+
+## City projects
+
+| Project | Gold | Effect |
+| --- | --- | --- |
+| Windmill | 3 | +1 population up to 5. Earn 1 gold each turn beside a local orchard or sawmill. |
+| Harbor | 4 | +1 gold each turn on shallow water, or +2 beside a local fishery. |
+| Library | 6 | All research costs 1 less gold. Libraries stack down to 2 gold per discovery. |
+| Barracks | 5 | Support 2 more units anywhere in your kingdom. |
+| Infirmary | 5 | Restore 2 HP within 1 tile as your turn ends, even after action. One treatment per unit. |
+| Forward base | 5 | Train Scouts, Guards or Rangers here using the home city’s training slot. Reveals adjacent tiles. |
+| Palisade | 2 | The next occupier spends a turn breaking the gate before they can take this city. Rebuild once the city is clear. |
+| Housing | 3 | Adds one population if no growth sites remain. |
+| City recovery | 4 | Restores up to 2 HP to one eligible injured crew on or beside the city, once per round per crew. |
+
+## Growth tiles
+
+| Improvement | Gold | Population | Requires |
+| --- | --- | --- | --- |
+| Orchard | 2 | 1 | None |
+| Sawmill | 2 | 1 | None |
+| Fishery | 2 | 1 | Sailing |
+| Mine | 3 | 2 | Masonry |
+
+Cultivation reduces the cost of a harvest in a city with zero population. [Cities](Cities.md) explains which town gets the growth and when a new recruit can move.
+
+[Back to the player wiki](Home.md)

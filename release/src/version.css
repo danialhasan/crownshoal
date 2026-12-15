@@ -1,0 +1,68 @@
+/* Keep the version outside the changing game screens, including during dialogs. */
+#game-version {
+  position: fixed;
+  left: max(14px, var(--safe-left, env(safe-area-inset-left)));
+  bottom: calc(4px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  z-index: 20;
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 7px 3px;
+  background: #061f43e8;
+  color: #d5ebff;
+  border-radius: 3px;
+  font: 400 17px/0.92 var(--pixel);
+  letter-spacing: 0.2px;
+  text-shadow: 0 1px #061632;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+#game-version strong {
+  color: #ffe17b;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.match #actionbar {
+  bottom: calc(31px + var(--safe-bottom, env(safe-area-inset-bottom)));
+}
+#shade:not(:empty),
+#app .backdrop {
+  padding-bottom: calc(30px + var(--safe-bottom, env(safe-area-inset-bottom)));
+}
+#shade .panel,
+#app .backdrop .panel {
+  max-height: calc(100dvh - 35px - max(14px, var(--safe-top, env(safe-area-inset-top))) - var(--safe-bottom, env(safe-area-inset-bottom)));
+}
+@media (max-width: 1240px) and (min-height: 501px) {
+  .match #details {
+    bottom: calc(98px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  }
+}
+@media (max-width: 655px) {
+  #game-version {
+    left: max(8px, var(--safe-left, env(safe-area-inset-left)));
+    font-size: 16px;
+  }
+  .match #actionbar {
+    bottom: calc(28px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  }
+  .match #details {
+    bottom: calc(83px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  }
+}
+@media (min-width: 656px) and (max-height: 500px) {
+  .match #details {
+    bottom: calc(28px + var(--safe-bottom, env(safe-area-inset-bottom)));
+  }
+}
+
+/* The badge remains noninteractive, including during a held pointer gesture. */
+#game-version[data-update]::after {
+  content: '↑ Refresh available';
+  color: #a7f797;
+  margin-left: 1px;
+}
+@media (max-width: 360px) {
+  #game-version[data-update]::after { content: '↑ Update'; }
+}

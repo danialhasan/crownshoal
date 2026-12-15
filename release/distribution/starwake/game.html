@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crownshoal • Starwake</title><link rel="icon" href="@crown"><style>/*stylesheet*/</style></head>
+<body>
+<canvas id="sea" tabindex="0" aria-label="Ocean chart. Drag or use WASD to pan, tap a ship to select it, then tap a destination."></canvas>
+<header>
+<button class="navy logo" data-a="menu" aria-label="Voyage menu"><img src="@crown" alt=""><span><small>Crownshoal</small>Starwake</span><i data-icon="menu"></i></button>
+<button class="navy score" data-a="log" aria-label="Score and captain’s log" id="score"></button>
+<div class="tools"><button id="gold" class="navy" data-a="yard"></button><button data-a="guide" aria-label="How to play" class="navy help">?</button></div>
+</header>
+<div id="notice" role="status"></div>
+<div id="controls">
+<button id="chartBtn" data-a="chart" aria-label="World chart"><i data-icon="map"></i></button>
+<button data-a="home" aria-label="Center on selection"><i data-icon="focus"></i></button>
+<button data-a="plus" aria-label="Zoom in">+</button><button data-a="minus" aria-label="Zoom out">−</button>
+</div>
+<aside id="miniBox" class="navy"><canvas id="mini" aria-label="Jump to a point on the world chart"></canvas><button data-a="chart" id="coords"></button></aside>
+<nav id="quick" aria-label="Current actions"></nav><nav id="cycle" class="navy" aria-label="Unit controls"></nav><footer id="dock"></footer>
+<dialog id="sheet"><div id="inside"></div></dialog>
+<script>/*bundle*/</script><!-- FONT_LICENSES --></body></html>

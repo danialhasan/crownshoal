@@ -1,0 +1,96 @@
+.group-panel .dv-order {
+  border-left: 4px solid #68dbca;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 8px;
+}
+.group-panel .dv-order[data-mode="paused"] { border-color: #91a9c7 }
+.group-panel .dv-order.dv-review { border-color: #ffca5c }
+.dv-status {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: #92eadf;
+  font: 400 22px/1 var(--pixel);
+}
+.dv-review .dv-status { color: #ffda78 }
+.dv-order[data-mode="paused"] .dv-status { color: #bdd1e9 }
+.group-panel .dv-order .keep-grow { flex: none }
+.dv-order .keep-bottom .btn { min-width: 0; padding-inline: 8px }
+.group-panel .dv-name, .dv-options legend {
+  color: #ffebaa;
+  font: 400 24px/1 var(--pixel);
+}
+.dv-name input {
+  display: block;
+  margin-top: 5px;
+  font: 700 17px/1.2 'Nunito Sans', sans-serif;
+  color: #fff;
+  user-select: text;
+}
+.dv-options {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.dv-options legend { padding: 0 0 5px }
+.dv-choice {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  gap: 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+  background: #0b264e;
+  border: 2px solid transparent;
+  color: #e3f5ff;
+  font: 400 23px/1 var(--pixel);
+  overflow-wrap: anywhere;
+}
+.dv-choice + .dv-choice { margin-top: 3px }
+.dv-choice small { margin-top: 3px; font: 700 14px/1.25 'Nunito Sans', sans-serif }
+.dv-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  accent-color: #6fe1cb;
+  cursor: inherit;
+}
+.dv-choice:has(:checked) { background: #0a525f; border-color: #62ecd3 }
+.dv-choice:has(:disabled) { color: #b5c8df; cursor: default }
+.dv-choice:focus-within { border-color: #ffdc76 }
+.dv-tools {
+  position: sticky;
+  bottom: 0;
+  background: #0b264e;
+  padding: 8px;
+  box-shadow: 0 -2px #346093;
+}
+.dv-tools [role="alert"]:empty { display: none }
+.dv-tools [role="alert"] { flex-basis: 100%; color: #ffdb8e; font-size: 14px }
+@media (max-height: 600px) {
+  .dv-tools { position: static }
+}
+
+.dv-city {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #346093;
+}
+.dv-city small { min-width: 0; overflow-wrap: anywhere }
+.dv-city b { color: #92eadf }
+.dv-city .btn { flex: none }
+.dv-order summary { cursor: pointer; color: #92eadf; padding: 8px 0 }
+.dv-order .dv-route .dv-append { background: #145b69; color: #afffed; border-color: #5bcdb7 }
+
+@media (pointer: coarse), (max-width: 480px) {
+  .dv-mouse { display: none }
+}

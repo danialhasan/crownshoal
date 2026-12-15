@@ -1,0 +1,22 @@
+{
+  "name": "crownshoal-cloudflare",
+  "version": "2.7.6",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "types": "wrangler types --include-runtime true",
+    "check": "app/node_modules/.bin/tsc --noEmit -p tsconfig.json",
+    "preview": "wrangler dev --local --ip 127.0.0.1 --port 47971 --inspector-port 0",
+    "dry-run": "wrangler deploy --dry-run --outdir .build",
+    "test": "node --experimental-strip-types tests/unitRules.mjs && node --experimental-strip-types tests/roster.mjs && node --experimental-strip-types tests/routes.mts",
+    "wiki": "node --experimental-strip-types tools/wiki.mjs",
+    "check:wiki": "npm run wiki -- --check"
+  },
+  "devDependencies": {
+    "wrangler": "4.171.1"
+  },
+  "dependencies": {
+    "effect": "3.22.6"
+  }
+}

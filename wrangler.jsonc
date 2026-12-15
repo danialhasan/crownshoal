@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "crownshoal",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "./app/dist",
+    "html_handling": "none",
+    "binding": "SITE",
+    "run_worker_first": ["/", "/api", "/updates", "/feedback", "/paths", "/paths/report"]
+  },
+  "durable_objects": { "bindings": [{ "name": "MATCHES", "class_name": "CrownshoalRoom" }, { "name": "FEEDBACK", "class_name": "CrownshoalFeedback" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CrownshoalRoom"] }, { "tag": "v2", "new_sqlite_classes": ["CrownshoalFeedback"] }],
+  "ratelimits": [
+    { "name":"PATHS", "namespace_id":"873145", "simple":{"limit": 60, "period": 60} },
+    { "name":"REPORTS", "namespace_id":"873144", "simple":{"limit": 12, "period": 60} },
+    { "name":"CREATES", "namespace_id":"873141", "simple":{"limit": 30, "period": 60} },
+    { "name":"JOINS", "namespace_id":"873142", "simple":{"limit": 120, "period": 60} },
+    { "name":"PLAY", "namespace_id":"873143", "simple":{"limit": 2400, "period": 60} }
+  ],
+  "observability": {
+    "enabled": false
+  }
+}

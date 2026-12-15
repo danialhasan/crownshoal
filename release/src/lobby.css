@@ -1,0 +1,49 @@
+.lobby .panel.wide { width: min(100%, 760px); }
+.lobby .panel-head { flex-shrink: 0; border-bottom: 2px solid #416599; padding-bottom: 9px; margin-bottom: 9px; }
+.lobby .panel-head .code { line-height: 1; }
+.lobby .panel-scroll { scroll-padding-block: 8px; }
+.lobby footer { flex-shrink: 0; padding-top: 7px; margin-top: 7px; border-top: 2px solid #416599; }
+.lobby .lobby-actions { position: static; background: none; box-shadow: none; padding: 6px 0 0; gap: 6px; }
+.lobby .lobby-actions .btn:last-child { flex: 1; }
+.lobby .twocol, .lobby .twocol > *, .lobby .row > *, #room-options, #lobby-choices { min-width: 0; }
+#members {
+  max-height: clamp(144px, 36dvh, 325px);
+  overflow-y: auto;
+  padding-inline: 3px 6px;
+  scroll-padding-block: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #679acf #0a2852;
+}
+#members > .row { min-height: 55px; padding-block: 5px; border-top: 1px solid #34598a; }
+#members .square { min-height: 38px; min-width: 38px; font-size: 14px; }
+#members [hidden], .lobby [hidden] { display: none; }
+.lobby .is-ready { color: #a1ee91; }
+.lobby #roster-search { width: 100%; font-size: 16px; padding-block: 7px; min-height: 40px; }
+.lobby .bot-actions { gap: 7px; }
+.lobby .bot-actions .btn { flex: 1; min-height: 43px; padding-inline: 5px; font-size: 22px; }
+.lobby .house.taken { opacity: .66; }
+.lobby .house.taken:focus-visible, .lobby .house.taken:hover { opacity: 1; }
+@media (max-width: 670px) {
+  .lobby .twocol { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .lobby .lobby-actions .btn { padding-inline: 8px; font-size: clamp(17px, 5.3vw, 22px); }
+  .lobby .bot-actions .btn { font-size: 20px; }
+  .lobby .lobby-actions { gap: 5px; }
+  .lobby .panel-head .code { font-size: 32px; }
+  .lobby #seats-kind { font-size: 13px; }
+  #members { max-height: clamp(122px, 27dvh, 220px); }
+}
+@media (max-height: 480px) {
+  .lobby .panel-head { margin-bottom: 3px; padding-bottom: 4px; }
+  .lobby .panel-head > div { display: flex; align-items: center; gap: 10px; }
+  .lobby .panel-head .code { font-size: 26px; }
+  .lobby .panel-head .btn { min-height: 36px; font-size: 19px; }
+  .lobby footer { display: flex; gap: 12px; align-items: center; padding-top: 3px; margin-top: 2px; }
+  .lobby footer small { flex: 1; font-size: 13px; }
+  .lobby .lobby-actions { flex: 2; padding-top: 0; }
+  .lobby .lobby-actions .btn { min-height: 37px; padding-inline: 8px; font-size: 19px; }
+  .lobby #members { max-height: none; }
+}
+@media (max-height: 480px) and (max-width: 480px) {
+  .lobby footer { display: block; }
+  .lobby footer small { display: none; }
+}

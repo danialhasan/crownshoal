@@ -1,0 +1,143 @@
+/* One goal slot. The guide uses the same top row (second row on phones)
+   as the regular score button and leaves the playfield below it alone. */
+#status #turn-guide:empty,
+#status:has(#turn-guide:not(:empty)) > .objective { display: none }
+#status #turn-guide {
+  display: flex;
+  position: relative;
+  align-items: center;
+  flex: 0 1 478px;
+  min-width: 0;
+  padding: 5px 9px 7px 12px;
+  gap: 10px;
+}
+#status:has(#turn-guide:not(:empty)) .top-left { flex-shrink: 0 }
+#turn-guide .tip-goal {
+  display: flex;
+  align-items: center;
+  white-space: normal; justify-content: flex-start; text-align: left;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  min-height: 44px;
+  gap: 12px;
+  font: 800 15px/1.2 'Nunito Sans', sans-serif;
+}
+#turn-guide .tip-goal > .icon { font-size: 32px }
+#turn-guide .tip-goal > span:last-child { min-width: 0 }
+#turn-guide .tip-goal:hover .tip-title { color: #fff2b5 }
+#turn-guide .tip-title {
+  display: flex;
+  align-items: baseline;
+  color: var(--gold);
+  font: 400 25px/1 var(--pixel);
+  white-space: nowrap;
+  text-shadow: 0 2px var(--ink);
+}
+#turn-guide .tip-title > span {
+  font: 800 14px/1.1 'Nunito Sans', sans-serif;
+  color: #a7f5e5;
+}
+#turn-guide .tip-title > span::before { content: '·'; color: #79acda; margin: 0 7px }
+#turn-guide .tip-text { display: block; color: #f2f8ff }
+#turn-guide .tip-action {
+  --fill: #73ecd7;
+  --edgecolor: #a2f6e6;
+  --hi: #c8fff0;
+  --low: #219686;
+  color: #082b41;
+  text-shadow: 0 1px #b6fff0;
+  white-space: nowrap;
+  gap: 6px;
+  padding: 7px 12px 10px;
+  min-height: 45px;
+  font-size: 22px;
+}
+#turn-guide .tip-action .icon { font-size: 12px }
+#app[data-tip='move'] #details [data-do='move'],
+#app[data-tip='train'] #details [data-do='train'],
+#app[data-tip='reviewOrders'] #actionbar [data-do='reviewOrders'],
+#app[data-tip='end'] #actionbar [data-do='end'] {
+  outline: 3px solid #84ffe7;
+  outline-offset: 1px;
+}
+/* At narrower widths a long player name needs the flexible row. */
+@media (min-width: 1240px) {
+  #status #turn-guide { position: absolute; width: 478px; left: 50%; transform: translateX(-50%) }
+}
+@media (max-width: 900px), (max-height: 540px) {
+  #status #turn-guide { gap: 3px; padding: 3px 4px 5px 10px; min-height: 48px }
+  #turn-guide .tip-goal { font-size: 12px; gap: 6px; min-height: 40px; line-height: 1.1 }
+  #turn-guide .tip-goal > .icon { font-size: 22px }
+  #turn-guide .tip-title { font-size: 20px; line-height: .95 }
+  #turn-guide .tip-title > span { font-size: 12px }
+  #turn-guide .tip-title > span::before { margin: 0 4px }
+  #turn-guide .tip-action { min-height: 41px; padding: 6px 9px 8px; font-size: 19px; gap: 3px }
+  #turn-guide .tip-action .icon { font-size: 10px }
+}
+@media (max-width: 655px) and (orientation: portrait), (max-width: 655px) and (min-height: 541px) {
+  #status:has(#turn-guide:not(:empty)) :is(.identity, .purse) { min-height: 51px; padding-block: 6px 9px }
+  #status #turn-guide { position: absolute; top: calc(100% + 2px); left: 0; width: 100% }
+  #status:has(#turn-guide:not(:empty)) .sl-chip { top: 108px; right: auto; left: 0 }
+}
+@media (max-width: 368px), (min-width: 656px) and (max-width: 756px),
+  (max-height: 540px) and (orientation: landscape) and (max-width: 735px) {
+  #turn-guide .tip-goal > .icon, #turn-guide .tip-action .icon { display: none }
+  #turn-guide .tip-action { font-size: 18px; padding-inline: 8px }
+}
+
+/* Leave the turn and live clock legible when the phone is sideways. */
+@media (max-width: 756px) and (min-width: 656px), (max-height: 540px) and (orientation: landscape) and (max-width: 820px) {
+  #status:has(#turn-guide:not(:empty)) .identity > .cut { max-width: 100px }
+  #status:has(#turn-guide:not(:empty)) .identity { gap: 4px; padding-inline: 7px }
+  #status:has(#turn-guide:not(:empty)) .identity > .house-id { display: none }
+  #status:has(#turn-guide:not(:empty)) .purse { gap: 4px; padding-inline: 7px }
+  #status #turn-guide { padding-left: 7px; padding-right: 5px }
+}
+@media (max-width: 605px) and (max-height: 540px) and (orientation: landscape) {
+  #status:has(#turn-guide:not(:empty)) .identity > .cut { max-width: 79px }
+  #status:has(#turn-guide:not(:empty)) .identity small { font-size: 11px }
+  #status:has(#turn-guide:not(:empty)) .purse .money { font-size: 18px }
+  #turn-guide .tip-title { font-size: 18px }
+  #turn-guide .tip-title > span { font-size: 11px }
+  #turn-guide .tip-action { padding-inline: 6px }
+}
+
+/* The usual bottom card can cover the focused tile on a short phone.
+   Put the card opposite the map controls, leaving the middle for play. */
+@media (orientation: landscape) and (max-height: 410px) {
+  #app[data-tip] #details.selected:not(.unit-card[data-between]) {
+    left: max(8px, var(--safe-left));
+    bottom: calc(77px + var(--safe-bottom));
+    transform: none;
+    width: min(268px, 41vw);
+    min-width: 0;
+    max-width: calc(48vw - max(8px, var(--safe-left)));
+    max-height: calc(100dvh - 136px - var(--safe-top) - var(--safe-bottom));
+    padding: 8px 10px 11px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #app[data-tip] #details.selected:not(.unit-card) > .grow { width: 100%; flex-basis: 100%; min-width: 0 }
+  #app[data-tip] #details.selected > .left.grow { padding-right: 33px }
+  #app[data-tip] #details.selected > [data-do=deselect] { position: absolute; top: 7px; right: 8px }
+  #app[data-tip] #details.selected:not(.unit-card) > .row:not(.grow) {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 4px;
+  }
+  #app[data-tip] #details.selected:not(.unit-card) > .row:not(.grow) > button {
+    flex: 1 1 auto; min-height: 39px; padding-inline: 6px; font-size: 18px;
+  }
+  #app[data-tip] #details.unit-card:not([data-between]) .unit-header {
+    grid-template-areas: 'art title house exit' 'stats stats stats stats';
+    grid-template-columns: 39px 1fr auto auto;
+    gap: 4px;
+  }
+  #app[data-tip] #details.unit-card:not([data-between]) .unit-stats {
+    justify-content: space-between; font-size: 11px; gap: 2px;
+  }
+  #app[data-tip] #details.unit-card:not([data-between]) .unit-stats span { margin: 0; border: 0; padding: 0 }
+  #app[data-tip] #details.unit-card:not([data-between]) .unit-actions .btn { flex: 1 1 44%; padding-inline: 4px }
+}

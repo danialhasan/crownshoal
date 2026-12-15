@@ -1,0 +1,103 @@
+/* The existing .hero owns the harbor image so the offline file embeds it once. */
+#sheet:has(.voyage-harbor) {
+  width:min(550px,94vw);
+  max-height:94dvh;
+  background:linear-gradient(#155381,#113766 52%,#0a254a);
+  box-shadow:0 12px 40px #00152b70,inset 0 -3px #1b4873;
+}
+#sheet:has(.voyage-harbor)::backdrop { background:#041a3994 }
+body:has(#sheet[open] .voyage-harbor)>:is(header,#notice,#controls,#quick,#cycle,#miniBox,#dock) { visibility:hidden }
+#inside:has(.voyage-harbor) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  padding:0 17px 18px;
+}
+#inside:has(.voyage-harbor)>.line { margin-bottom:-4px }
+#inside:has(.voyage-harbor) h2 { color:#fff6d3; font-size:34px }
+#inside:has(.voyage-harbor) .close { width:42px; flex:none }
+.hero.voyage-harbor {
+  grid-row:1;
+  margin:0 -17px;
+  height:clamp(112px,min(45vw,29dvh),254px);
+  padding-left:5%;
+  background-position:center 50%,center 55%;
+  box-shadow:inset 0 -3px #072747,inset 0 -5px #99ecf299;
+  line-height:.85;
+}
+.voyage-harbor span {
+  font-size:clamp(23px,6.7vw,33px);
+  letter-spacing:1px;
+  text-shadow:2px 2px #021b3d;
+}
+.voyage-harbor strong {
+  font-size:clamp(46px,13.5vw,74px);
+  color:#fff8d7;
+  text-shadow:0 4px #082c58,3px 4px #082c58,0 0 9px #0721448c;
+}
+.voyage-modes { display:grid; gap:9px }
+.voyage-choice {
+  display:grid;
+  grid-template-columns:68px minmax(0,1fr) 14px;
+  text-align:left;
+  gap:13px;
+  padding:10px 15px 12px 9px;
+  font-size:30px;
+  min-height:85px;
+}
+.voyage-choice::after {
+  content:'';
+  width:12px;
+  height:18px;
+  background:currentColor;
+  clip-path:polygon(0 0,50% 0,50% 16%,75% 16%,75% 33%,100% 33%,100% 67%,75% 67%,75% 84%,50% 84%,50% 100%,0 100%,0 67%,25% 67%,25% 33%,0 33%);
+}
+.voyage-choice img { width:100%; filter:drop-shadow(0 2px #06274847) }
+.voyage-choice:focus-visible { outline:2px solid #fffae2; outline-offset:1px }
+.voyage-choice small { font-size:14px; color:#e6f6ff; margin-top:3px; text-shadow:0 1px #073467 }
+.voyage-choice.gold { font-size:38px; min-height:113px }
+.voyage-choice.gold img { width:116%; margin-left:-6% }
+.voyage-choice.gold small { color:#502c08; text-shadow:none }
+.voyage-choice em { display:block; font:var(--pixel); font-size:21px; color:#714009; margin:2px 0 }
+.voyage-files { display:flex; gap:8px }
+.voyage-files button { flex:1; font-size:23px; min-height:46px; padding-inline:5px }
+.voyage-files input[hidden] { display:none }
+@media(max-width:460px),(max-height:710px){
+  #inside:has(.voyage-harbor) { padding:0 11px 12px; gap:9px }
+  #inside:has(.voyage-harbor) h2 { font-size:30px }
+  .hero.voyage-harbor { margin:0 -11px }
+  .voyage-choice { grid-template-columns:52px minmax(0,1fr) 11px; gap:9px; font-size:26px; min-height:78px; padding:8px 10px 10px 6px }
+  .voyage-choice.gold { font-size:32px; min-height:98px }
+  .voyage-choice small { font-size:13px }
+  .voyage-choice em { font-size:19px }
+  .voyage-files button { font-size:20px }
+}
+@media(max-width:350px),(max-height:610px){
+  .hero.voyage-harbor { height:clamp(78px,19dvh,132px) }
+  .voyage-modes { gap:6px }
+  .voyage-choice { grid-template-columns:42px minmax(0,1fr) 10px; gap:7px; padding:6px 9px 9px 5px; font-size:24px; min-height:68px }
+  .voyage-choice small { font-size:12px }
+  .voyage-choice.gold { font-size:29px; min-height:92px }
+}
+@media(max-height:460px) and (min-width:550px){
+  .hero.voyage-harbor { display:none }
+  #inside:has(.voyage-harbor) { padding-block:6px; gap:7px }
+  .voyage-modes { grid-template-columns:1fr 1fr }
+  .voyage-choice.gold { grid-column:1/-1 }
+  .voyage-choice:not(.gold) { grid-template-columns:1fr; padding-inline:10px }
+  .voyage-choice:not(.gold) img,.voyage-choice:not(.gold)::after { display:none }
+}
+/* The title occupies the dark water to the left of the ship. */
+.hero.voyage-harbor {
+ background-position: center, 69% 48%;
+ background-size: cover, cover;
+ padding-left:4.5%;
+}
+.voyage-harbor strong{font-size:clamp(39px,11.1vw,61px)}
+.voyage-harbor span{font-size:clamp(20px,5.7vw,29px)}
+@media(min-height:550px){
+ #sheet .hero.voyage-harbor{height:clamp(98px,min(33.8vw,25dvh),195px)}
+}
+#inside .pf-voyage { width: 100%; margin-top: 9px }
+#inside .voyage-files { flex-wrap: wrap }
+#inside .voyage-files button { flex: 1 1 105px }

@@ -1,0 +1,45 @@
+/* Keep the mobile grid and the group editor’s reduced camera strip. */
+#zoom button.square {
+  flex-direction: column;
+  gap: 1px;
+  font: 17px/.85 var(--pixel);
+  padding: 0 0 2px;
+}
+#zoom button.square .icon {
+  font-size: 15px;
+}
+#zoom button.square small {
+  display: none;
+  position: absolute;
+  right: calc(100% + 7px);
+  width: max-content;
+  max-width: 210px;
+  padding: 8px 11px;
+  color: var(--paper);
+  background: #072954;
+  border: 2px solid #588bc2;
+  border-radius: 6px;
+  pointer-events: none;
+  text-shadow: none;
+  text-align: left;
+  white-space: normal;
+}
+@media (min-width: 656px) and (min-height: 541px) {
+  #zoom button.square {
+    width: 58px;
+    min-height: 44px;
+    font-size: 19px;
+  }
+  #zoom button.square:focus-visible small,
+  #zoom button.square:hover small {
+    display: block;
+  }
+}
+@media (max-height: 540px), (max-width: 655px) {
+  #zoom button.square {
+    font-size: 15px;
+  }
+  #zoom button.square .icon {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crownshoal · Unit artwork</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';font-src data:;img-src data:;script-src 'unsafe-inline';base-uri 'none'">
+<style>
+@font-face{font-family:Jersey;src:url(data:font/woff2;base64,PIXEL)}
+@font-face{font-family:Nunito;src:url(data:font/woff2;base64,BODY)}
+*{box-sizing:border-box}
+:root{font-family:Nunito,system-ui,sans-serif;background:#071e36;color:#fff9df;--ice:#b8d9f3;--gold:#ffdf79;--foam:#90f7de}
+body{margin:0;min-height:100vh;padding:clamp(18px,3vw,46px);background:radial-gradient(ellipse at top,#163e60,transparent 68%),linear-gradient(135deg,#081e39,#071b30)}
+main{max-width:1620px;margin:auto}
+header,footer,nav,#colors,.brand,.picker{display:flex;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;gap:15px}
+.brand{font:clamp(35px,3.1vw,48px) Jersey,monospace;text-shadow:0 4px #041222;color:var(--gold);gap:14px}
+.brand svg{width:1em}.brand span{color:var(--ice);font-size:.74em;border-left:2px solid #46627a;padding-left:18px;margin-left:6px}
+nav{gap:5px;background:#061b32;padding:5px;border-radius:8px;border-bottom:2px solid #32537a}
+button{cursor:pointer;color:var(--ice);background:transparent;border:0;border-radius:5px;font:17px Nunito,sans-serif;padding:8px 18px}
+button:hover,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button[aria-pressed=true]{background:var(--foam);color:#073043}
+table{width:100%;margin:26px 0 20px;border-spacing:0;table-layout:fixed;background:#0c2947;color:#f7f5e7;border-radius:8px;overflow:hidden;box-shadow:0 6px #03162a,0 0 0 2px #335576}
+th{font:clamp(21px,2.15vw,35px)/1 Jersey,monospace}
+thead th{background:#113654;color:var(--ice);font-size:clamp(17px,1.9vw,32px);padding:20px 2px 15px}
+thead th:first-child,tbody th{width:14%;text-align:left;padding-left:2.3vw}
+@media(min-width:701px) and (max-width:850px){.crews thead th,.crews tbody th{font-size:18px}thead th{font-size:18px}}
+tbody th{color:var(--gold);text-shadow:0 3px #071d29}
+tbody td,tbody th{padding-top:0;padding-bottom:0;border-top:2px solid #274664}
+tbody tr:nth-child(2){background:#102f4e}
+td{position:relative;text-align:center}
+td canvas{width:100%;display:block;max-width:184px;margin:auto;image-rendering:pixelated}
+footer{color:var(--ice);gap:20px;font-size:clamp(14px,1.13vw,20px);margin-top:28px}
+strong{color:#fff5d0}
+.brand,.play{color:var(--gold);text-decoration:none}.play{display:inline-block;margin-left:7px;color:var(--foam);border-bottom:1px solid currentColor}.brand:focus-visible,.play:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.picker{gap:14px;justify-content:flex-end}.picker span{min-width:93px;text-align:right}
+#colors{gap:6px}
+#colors button{width:32px;height:32px;padding:0;background:var(--color);box-shadow:inset 0 -6px var(--shade);border:3px solid #08223e}
+#colors [aria-pressed=true]{outline:2px solid var(--ice);outline-offset:0}
+#rotate{background:#1c4669;border-bottom:3px solid #031529;margin-left:8px;padding:7px 14px}
+@media(max-width:970px){nav{width:100%}nav button{flex:1;font-size:14px;padding:9px 5px}tbody th,thead th:first-child{padding-left:10px}footer,.picker{justify-content:flex-start}.picker span{text-align:left}}
+@media(max-width:700px){body{padding:18px 13px}.brand{gap:9px;font-size:31px}.brand span{margin-left:0;padding-left:12px}header{gap:12px}nav button{font-size:13px;padding:8px 1px}
+table{margin:18px 0}table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 8px 10px}tbody tr:last-child{padding-bottom:16px}tbody td{border-top:0;padding-bottom:5px}tbody th{grid-column:1/-1;width:auto;padding:12px 0 0 5px;font-size:27px}
+td:after{content:attr(data-kind);display:block;color:var(--ice);font:clamp(16px,4.75vw,24px) Jersey,monospace;line-height:1}td canvas{max-width:132px;margin:-8px auto -7px}
+footer {gap:12px}.picker{gap:10px}.picker span{display:none}#colors{gap:3px}#colors button{width:clamp(28px,8vw,31px);height:32px}#rotate{font-size:14px;padding:7px 10px;margin-left:0}.play{margin-left:0} .picker{gap:7px}
+}
+</style></head><body><main>
+<header><div class="brand">CROWN Crownshoal <span>Unit artwork</span></div><nav aria-label="Unit groups"></nav></header>
+<table aria-label="Unit art by doctrine"></table>
+<footer><div>In a match, choose <strong>Game menu → Doctrine</strong> on your turn through round 5.</div><div class="picker"><span id="team"></span><div id="colors" role="group" aria-label="House color"></div><button id="rotate">Rotate</button></div></footer>
+</main><script>ASSEMBLED</script></body></html>

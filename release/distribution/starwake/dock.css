@@ -1,0 +1,215 @@
+/* Naval HUD. Retain the original button surfaces and native safe areas. */
+body.naval {
+ --dock-height: 68px;
+ --dock-gap: 6px;
+ --above-dock: calc(var(--bot) + var(--dock-height) + var(--dock-gap));
+}
+.naval #dock {
+ gap:var(--dock-gap);
+ align-items:stretch;
+}
+.naval #dock .command {
+ gap:6px;
+ padding:4px;
+ min-width:0;
+ height:var(--dock-height);
+}
+.naval #dock .pick {
+ gap:6px;
+ padding:0 6px 0 0;
+ min-width:0;
+ width:clamp(215px,20vw,242px);
+ font-size:25px;
+ color:#ffe493;
+}
+.naval .pick span,.naval .pick small {
+ display:block;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+.naval .pick small {
+ color:#d5f1ff;
+ font-size:12px;
+ margin-top:2px;
+}
+.naval #dock .pick img {width:48px}
+.naval #dock .pick svg {width:16px;flex:none;color:#fff4cc}
+.naval #dock .actions {gap:5px}
+.naval #dock .act,.naval #dock .pick {min-height:0;height:100%}
+.naval #dock .act {
+ position:relative;
+ min-width:68px;
+ font-size:20px;
+ padding:3px 9px 5px;
+ gap:2px;
+ white-space:nowrap;
+}
+.naval #dock .act :is(svg,i) {width:21px;height:21px;font-size:25px}
+.naval #dock .act sup {
+ position:absolute;
+ top:1px;
+ right:2px;
+ padding:1px 3px;
+ min-width:17px;
+ border-radius:5px;
+ font:800 11px/1.15 Nunito,sans-serif;
+ color:#432c12;
+ background:#ffdb6f;
+ text-shadow:none;
+ box-shadow:0 1px 0 1px #10294c;
+}
+.naval #dock [data-a="fleets"]:has(sup) svg {margin-right:13px}
+.naval #dock .finish {
+ min-height:var(--dock-height);
+ min-width:112px;
+ padding:4px 10px 7px;
+ font-size:28px;
+}
+.naval #dock .finish small {font-size:13px}
+.naval #cycle:not([hidden]) {bottom:var(--above-dock)}
+.naval #controls {gap:4px}
+.naval #controls button {
+ flex-direction:column;
+ gap:1px;
+ height:47px;
+ width:48px;
+ min-height:44px;
+ padding:2px 0 4px;
+ font-size:26px;
+ line-height:.75;
+}
+.naval #controls svg {width:19px;height:19px}
+.naval #controls button::after {font:800 11px/1.1 Nunito,sans-serif;color:#cceaff}
+.naval #controls [data-a="chart"]::after {content:"Map"}
+.naval #controls [data-a="home"]::after {content:"Center"}
+.naval #controls [data-a="plus"]::after {content:"In"}
+.naval #controls [data-a="minus"]::after {content:"Out"}
+.naval #quick button {min-height:42px;padding-inline:12px}
+.naval #quick [data-a="sail"] {font-size:21px;max-width:100%}
+@media(min-width:826px) {
+ .naval #notice {max-width:min(550px,calc(100vw - 404px));top:calc(var(--top) + 80px)}
+}
+@media(max-width:825px) {
+ .naval #dock .pick {width:203px}
+ .naval #dock .pick img {width:42px}
+ .naval #controls {top:calc(var(--top) + 112px);transform:none;grid-template-columns:repeat(2,44px)}
+ .naval #controls button {width:44px;height:44px}
+ .naval #dock .act {min-width:59px;padding-inline:6px;font-size:18px}
+ .naval #dock .finish {min-width:98px;font-size:25px}
+ .naval #quick {bottom:var(--above-dock);gap:5px;flex-wrap:nowrap}
+ .naval #quick button {padding:4px 8px;font-size:18px;min-height:39px}
+ .naval #quick [data-a="sail"] {font-size:19px}
+ .naval #quick button:not([data-a="sail"]) {flex:none}
+ .naval #quick:not(:empty) ~ #cycle.using {bottom:calc(var(--above-dock) + 48px)}
+}
+@media(max-width:650px) {
+ body.naval {--dock-height:99px;--dock-gap:5px}
+ .naval #dock {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 99px;
+  grid-template-rows:49px 45px;
+  max-width:460px;
+ }
+ .naval #dock .command {display:contents}
+ .naval #dock .pick {width:auto;padding:0 6px 2px 1px;font-size:22px}
+ .naval #dock .pick img {width:39px}
+ .naval #dock .pick small {font-size:11px}
+ .naval #dock .finish {min-height:0;min-width:0;gap:0;font-size:24px;padding:0 5px 3px}
+ .naval #dock .finish small {font-size:12px}
+ .naval #dock .actions {display:grid;grid-template-columns:1.08fr 1.12fr .9fr .9fr}
+ .naval #dock .act {min-width:0;padding:2px 4px 4px;gap:1px;flex-direction:column;font-size:18px}
+ .naval #dock .act :is(svg,i) {width:17px;height:17px;font-size:21px}
+ .naval #controls button::after {font-size:10px}
+ .naval #quick {max-width:460px;margin:auto}
+ .naval #cycle.using {gap:2px;padding:2px 3px 4px}
+ .naval #cycle.using button {min-width:0;padding-inline:4px}
+ .naval #cycle.using span {min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:520px) and (orientation:landscape) {
+ body.naval {--dock-height:55px;--top:max(4px,env(safe-area-inset-top));--bot:max(6px,env(safe-area-inset-bottom))}
+ .naval .logo,.naval .score,.naval #gold,.naval .help {height:44px;min-height:0;padding:3px 8px 5px}
+ .naval .logo img {width:26px}
+ .naval .logo span {display:none}
+ .naval .score {position:static;transform:none;font-size:24px}
+ .naval .score small {font-size:17px}
+ .naval .score:active:enabled {transform:translateY(2px)}
+ .naval #dock {display:flex;max-width:none;justify-content:center}
+ .naval #dock .command {display:flex;height:55px;padding:3px}
+ .naval #dock .pick {width:clamp(189px,26vw,216px);font-size:20px}
+ .naval #dock .pick img {width:33px}
+ .naval #dock .actions {display:flex;height:100%}
+ .naval #dock .act {min-width:53px;padding:2px 5px 4px;font-size:17px;flex-direction:column;gap:1px}
+ .naval #dock .act :is(svg,i) {width:16px;height:16px}
+ .naval #dock .finish {font-size:23px;min-width:83px;padding-inline:6px}
+ .naval #controls {top:calc(var(--top) + 62px);transform:none;grid-template-columns:repeat(2,44px)}
+ .naval #controls button {width:44px;height:44px}
+ .naval #quick {top:calc(var(--top) + 62px);bottom:auto;right:auto;max-width:23vw;gap:3px;flex-direction:column}
+ .naval #quick button {min-height:35px;font-size:17px}
+ .naval #quick:not(:empty) ~ #cycle.using {bottom:var(--above-dock)}
+ .naval #notice {top:calc(var(--top) + 47px);max-width:48vw;padding:4px 6px;font-size:12px;line-height:1.2}
+ .naval #dock .pick small {font-size:11px}
+}
+@media(max-width:390px){
+ #dock .pick{padding-inline:4px;gap:4px;font-size:20px}
+ #dock .pick svg{display:none}
+ #dock .pick img{width:33px}
+ .naval #dock .pick{font-size:20px;gap:4px;padding-inline:3px}
+ .naval #dock .pick img{width:33px}
+ .naval #dock .pick:has(.unitIdentity){font-size:18px}
+ .naval #dock .pick:has(.unitIdentity) small{font-size:10px;line-height:1.05;margin-top:1px}
+}
+@media(max-width:350px){
+ #dock .pick,.naval #dock .pick{font-size:19px}
+ #dock .pick:has(.unitIdentity) small{font-size:10px}
+}
+/* The same action surface steers a voyage in either time mode. */
+.tempo-sheet{display:grid;gap:12px}
+.tempo-sheet p,.tempo-sheet small{margin:0}
+.tempo-sheet small{font-size:14px}
+.tempo-sheet fieldset{border:0;padding:0;margin:0;display:flex;gap:6px;min-width:0}
+.tempo-sheet legend{font:25px/1 Pixel,sans-serif;margin-bottom:6px;color:var(--gold)}
+.tempo-sheet fieldset label{position:relative;display:block;flex:1;text-align:center;cursor:pointer}
+.tempo-sheet fieldset input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.tempo-sheet fieldset span{display:block;background:#143f70;border:2px solid #437eae;border-radius:6px;color:#e4f7ff;font:27px/1 Pixel,sans-serif;padding:8px}
+.tempo-sheet input:checked+span{background:#7fe0cb;color:#092944;border-color:#a6fff4}
+.tempo-sheet input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+.tempo-sheet .claim-idle{display:flex;align-items:center;gap:10px;cursor:pointer;font:800 15px/1.32 Nunito,sans-serif}
+.tempo-sheet .claim-idle input{width:22px;height:22px;flex-shrink:0;accent-color:#62e0ca;box-shadow:none;margin:0}
+.tempo-sheet .claim-idle input:checked+span{background:none;color:#89f1d7}
+.tempo-sheet button,.menu-tempo{min-height:44px;line-height:1.03}
+.menu-tempo{width:100%;margin-bottom:10px}
+#quick .tempo{white-space:nowrap;gap:7px;color:#a1f4e8}
+#quick .tempo i{display:block;position:relative;box-sizing:border-box;min-width:16px;width:16px;height:16px;border:2px solid #8ce2df;border-radius:50%;font-size:0}
+#quick .tempo i::before{content:'';position:absolute;top:1px;left:5px;width:4px;height:4px;border-left:2px solid;border-bottom:2px solid}
+#dock .finish.clock{position:relative;overflow:hidden;white-space:nowrap}
+#dock .clock::after{position:absolute;content:'';bottom:2px;left:0;right:0;height:4px;background:linear-gradient(to right,#007668 var(--settled,0%),#98540255 var(--settled,0%))}
+#dock .clock.sailing{background:linear-gradient(#80efdf,#43c7b9);color:#032847;box-shadow:inset 0 2px #befff3,inset 0 -3px #1e827c,0 2px #061b3b66}
+#dock .clock.sailing small{color:#0c4354}
+#dock .clock.sailing::after{background:linear-gradient(to right,#ffe374 var(--settled,0%),#13506768 var(--settled,0%))}
+#dock .clock.resting small{color:#673613}
+.naval #dock .pick:not(:has(.unitIdentity)){font-size:22px}
+@media(min-width:826px){.naval #dock .pick{width:clamp(231px,21vw,256px)}}
+@media(max-width:825px){
+ #quick .tempo{margin-left:auto}
+ .naval #dock .pick:not(:has(.unitIdentity)){font-size:20px}
+ #quick:has(.tempo) {row-gap:4px;flex-wrap:wrap}
+}
+@media(max-width:520px){
+ #quick:has(.tempo) button:not(.tempo){font-size:17px;padding-inline:6px}
+ #quick .tempo i{display:none}
+ #quick button.tempo{gap:0;margin-left:0}
+ .naval #quick .tempo:last-child{margin-left:auto}
+}
+@media(max-width:370px){
+ #quick:has(.tempo) {gap:3px}
+ #quick:has(.tempo) button {padding-inline:4px;font-size:16px}
+ #quick:has(.tempo) button:not(.tempo){font-size:16px;padding-inline:4px}
+ .naval #dock .pick:not(:has(.unitIdentity)){font-size:18px}
+}
+@media(max-height:520px){
+ #quick .tempo,.naval #quick .tempo:last-child{margin-left:0}
+ .tempo-sheet{gap:8px}
+ .tempo-sheet small{font-size:12px}
+ .tempo-sheet button{font-size:22px}
+}
