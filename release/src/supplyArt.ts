@@ -12,13 +12,16 @@ export function paintSupply(ctx: CanvasRenderingContext2D, g: Game, p: number, n
     const {x, y} = point(c)
     return { x, y: y - (flat ? 0 : lift(c)) }
   }
-  const outline = (at: number, size: number) => {
+  const outline = (at: number, size: number, foreground = false) => {
     const {x,y} = pos(g.cells[at])
-    ctx.moveTo(x, y - 24 * size)
-    ctx.lineTo(x + 40 * size, y)
+    if (foreground) ctx.moveTo(x + 40 * size, y)
+    else {
+      ctx.moveTo(x, y - 24 * size)
+      ctx.lineTo(x + 40 * size, y)
+    }
     ctx.lineTo(x, y + 24 * size)
     ctx.lineTo(x - 40 * size, y)
-    ctx.closePath()
+    if (!foreground) ctx.closePath()
   }
   const stroke = (color: string, width: number) => {
     ctx.strokeStyle = color
@@ -40,7 +43,7 @@ export function paintSupply(ctx: CanvasRenderingContext2D, g: Game, p: number, n
   }
   ctx.beginPath()
   for (const c of g.cells) if ((net.source[c.id] === c.id || net.relays.has(c.id)) && onScreen(c))
-    outline(c.id, .86)
+    outline(c.id, .86, !flat && (c.city?.pop ?? 0) >= 8)
   stroke('#082c45', 5)
   stroke('#83ffeb', 2.6)
 

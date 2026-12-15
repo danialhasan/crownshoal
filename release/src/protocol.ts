@@ -27,7 +27,7 @@ export type View = {
   serverTime: number
   deadline: number
   waitingForExpansion?: boolean
-  expansion?: { id: number; name: string; voters: number[]; yes: number[]; joined: boolean; expires: number }
+  expansion?: { id: number; name: string; botSeat?: number; voters: number[]; yes: number[]; joined: boolean; expires: number }
   paceVote?: { id: number; pace: Settings['pace']; voters: number[]; yes: number[] }
 }
 export type Reply = { room: View; key?: string; transfer?: string; expired?: boolean } | { left: true }
@@ -50,10 +50,10 @@ export type Order =
   | { op: 'ready'; ready?: boolean }
   | { op: 'bot'; count?: number }
   | { op: 'configure'; settings: Settings }
-  | { op: 'proposeExpansion'; name: string }
+  | { op: 'proposeExpansion'; name: string; botSeat?: number }
   | { op: 'renewExpansion'; proposal: number }
-  | { op: 'expansionVote'; proposal: number; approve: boolean }
-  | { op: 'joinExpansion'; transfer: string }
+  | { op: 'expansionVote'; proposal: number; approve: boolean; botSeat?: number }
+  | { op: 'joinExpansion'; transfer: string; botSeat?: number }
   | { op: 'proposePace'; pace: Settings['pace'] }
   | { op: 'paceVote'; proposal: number; approve: boolean }
   | { op: 'house'; house: number }

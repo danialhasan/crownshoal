@@ -143,7 +143,9 @@ export function guide(s: Settings | undefined, portable: boolean, solo = false) 
       'Plan tiles stays open until Done or Escape. If two of your towns can use a resource, choose which gets the population. Quick builds go to the town you are managing. Orchards, Sawmills and Fisheries give 1 population each. Mines give 2. With no available growth site, buy Housing for ' +
         housingCost +
         ' gold to gain 1 population.',
-      'At 2 population your borders grow to two tiles and you choose extra income or sight. At 5 population the city reaches level 3. Each level adds 1 income and 1 unit slot. Capitals yield 2 extra gold.',
+      'At 2 population borders grow to two tiles and you choose income or sight. At 5 population your city reaches level 3. Every level adds 1 income and 1 unit slot. Capitals earn 2 extra gold.',
+      'In roster matches, move a ready Engineer onto empty land at least 3 tiles from every city. Choose Found city to settle for 6 gold. The Engineer becomes the town. Grassland starts with 1 population, woodland costs only 4 gold and hills grant a palisade. Settle once per turn and train there next turn.',
+      'In those matches, secured cities at 5 population grow by 1 each turn, or 2 with a windmill and a developed orchard or fishery. At 8, 12 and 17 population the skyline changes and another neighborhood can appear on open land. Streets cost 1 move and resting at home in a neighborhood restores 1 extra HP. You can build over them.',
     ),
     strong
       ? topic(
@@ -166,7 +168,7 @@ export function guide(s: Settings | undefined, portable: boolean, solo = false) 
     ),
     topic(
       'Combat and healing',
-      hasRoster(s) ? 'BVR means beyond visual range. A Missile jet, Missile destroyer or Railgun can reach a rival seen by your side beyond its own sight. A question mark alone is never enough. The preview shows the observer. Skyguards protect neighboring allies from aircraft.' : '',
+      hasRoster(s) ? 'BVR means beyond visual range. A Missile jet, Missile destroyer or Railgun can reach a rival seen by your side beyond its own sight. A question mark alone is never enough. The preview shows the observer. Skyguards protect neighboring allies from aircraft. Select a ready Skyguard and choose Upgrade to SAM for 4 gold. It gains 2 power against visible aircraft and can reach them up to 6 tiles away.' : '',
       'Most crews can move and then attack. Mages can move or attack and can hit from 3 tiles away. Surviving enemies strike back if in range. Injured units hit for less. Forests reduce damage by 1. Defensive bonuses do not stack.',
       'An idle unit regains 2 HP when you end the turn. Star lore adds 2 to rest across your house. Granaries add 2 on or beside a friendly city. Mages do not heal other units.' +
         (strong ? ' An Infirmary heals first, even after an action. Healing stops at maximum HP.' : ''),

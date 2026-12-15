@@ -564,9 +564,6 @@ body.offline:after {
   background: #294a72;
   border: 2px solid #061834;
 }
-.pop-meter i:nth-child(2) {
-  margin-right: 5px;
-}
 .pop-meter .filled {
   background: #89d967;
   box-shadow: inset 0 2px #c8ffa1;

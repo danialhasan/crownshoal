@@ -168,17 +168,40 @@ function cancelExpansion(r: Room) {
   }
   delete r.expansion
 }
+// Only a computer seat that started as a bot is available. A bot temporarily
+// covering a friend retains that friend's existing return path.
+function openBot(r: Room, id: number) {
+  const seat = r.seats[id], player = r.game?.players[id]
+  return Number.isInteger(id) && id >= 0 && seat?.id === id && seat.bot && seat.seenAt === 0 &&
+    !seat.transfer && player?.id === id && player.bot && !player.out
+}
 function reconcileExpansion(r: Room, now: number) {
   const v = r.expansion, g = r.game
   if (!v) return
   const people = electorate(r)
   if (!g || g.winner !== null || people.join() !== v.voters.join() ||
+      (v.botSeat !== undefined && !openBot(r, v.botSeat)) ||
       people.some((id, i) => r.seats[id].digest !== v.identities[i])) {
     cancelExpansion(r)
     return
   }
   if (g.round > v.round && v.candidate && v.voters.every((id) => v.yes.includes(id))) {
     const guest = v.candidate
+    if (v.botSeat !== undefined) {
+      const id = v.botSeat, player = g.players[id]
+      if (guest.id !== id || guest.house !== player.house) return cancelExpansion(r)
+      guest.seenAt = now
+      guest.ready = true
+      r.seats[id] = guest
+      player.name = guest.name
+      player.bot = false
+      delete player.rival
+      delete player.campaignTurn
+      delete r.plan
+      delete r.expansion
+      note(g, id, 'took over the bot in House ' + (id + 1) + ' with everyone’s approval.')
+      return
+    }
     const next = expandFrontier(g, { id: guest.id, name: guest.name, house: guest.house, bot: false })
     // Discover the newly visible coastline from old border positions as well.
     refreshWorld(next)
@@ -197,7 +220,8 @@ function waiting(r: Room, now: number): View {
     settings: { ...r.settings }, deadline: 0, visible: [], serverTime: now,
     seats: [{ id: c.id, name: c.name, house: c.house, bot: false, ready: true, away: false }],
     waitingForExpansion: true,
-    expansion: { id: v.id, name: v.name, voters: [...v.voters], yes: [...v.yes], joined: true, expires: v.expires } }
+    expansion: { id: v.id, name: v.name, ...(v.botSeat !== undefined ? { botSeat: v.botSeat } : {}),
+      voters: [...v.voters], yes: [...v.yes], joined: true, expires: v.expires } }
 }
 const unready = (room: Room) => {
   for (const s of room.seats) {
@@ -274,13 +298,14 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
   if (msg.op === 'joinExpansion') {
     const v = r.expansion
     ensure(typeof msg.transfer === 'string' && msg.transfer.length === 48 && v &&
-      !v.candidate && v.expires > now && v.invitation === digest(msg.transfer), inactiveInvitation)
+      v.botSeat === msg.botSeat && !v.candidate && v.expires > now && v.invitation === digest(msg.transfer), inactiveInvitation)
     ensure(!key || !r.seats.some((s) => s.digest === digest(key)),
       'This browser already has a seat here. Open the link in the guest’s browser.')
     key = token()
-    const house = houses.findIndex((_, i) => !r.seats.some((s) => s.house === i))
+    const house = v.botSeat !== undefined ? r.seats[v.botSeat].house :
+      houses.findIndex((_, i) => !r.seats.some((s) => s.house === i))
     ensure(house >= 0, 'No house is available.')
-    v.candidate = { id: r.seats.length, name: v.name, house, bot: false, digest: digest(key), seenAt: now }
+    v.candidate = { id: v.botSeat ?? r.seats.length, name: v.name, house, bot: false, digest: digest(key), seenAt: now }
     v.joined = true
     v.invitation = ''
     v.round = r.game!.round
@@ -381,7 +406,7 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
       const beat = advanceRoom(state)
       reconcilePace(r)
       reconcileExpansion(r, now)
-      if (state.plan && r.game === g) r.plan = state.plan
+      if (state.plan && r.game === g && g.players[g.active].bot) r.plan = state.plan
       else delete r.plan
       resetClock(r, now)
       if (g.players[g.active].bot && (large || beat))
@@ -401,14 +426,18 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
     'The room changed. Try that again.')
   switch (msg.op) {
     case 'proposeExpansion': {
-      ensure(host && !r.solo && g && g.winner === null && !g.players[me.id].out &&
-        frontierRadius(g.settings, g.players.length, g.radius) > 0,
-        'Only the active host of an eligible Frontiers game can propose expansion.')
+      ensure(host && !r.solo && g && g.winner === null && !g.players[me.id].out,
+        'Only an active host can invite a guest.')
+      const botSeat = msg.botSeat
+      if (botSeat !== undefined) ensure(openBot(r, botSeat), 'Choose an active bot that is not covering a player.')
+      else ensure(frontierRadius(g.settings, g.players.length, g.radius) > 0,
+        'This map cannot expand further.')
       ensure(!r.expansion && !r.paceVote, 'Finish or cancel the current vote first.')
       const who = name(msg.name)
       ensure(!r.seats.some((s) => s.name.toLowerCase() === who.toLowerCase()), 'That name is taken. Try another.')
       const transfer = token(), voters = electorate(r)
       r.expansion = { id: r.rev + 1, name: who, voters, yes: [me.id], joined: false,
+        ...(botSeat !== undefined ? { botSeat } : {}),
         expires: now + 600000, round: g.round, identities: voters.map((id) => r.seats[id].digest), invitation: digest(transfer) }
       bump(r, true)
       return { room: view(r, key, now), transfer }
@@ -427,6 +456,7 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
       ensure(v && Number.isInteger(msg.proposal) && v.id === msg.proposal,
         'This expansion vote has ended. Check the current proposal.')
       ensure(typeof msg.approve === 'boolean' && v.voters.includes(me.id), 'Only active human players can vote.')
+      if (msg.approve) ensure(v.botSeat === msg.botSeat, 'Refresh to review the correct guest seat before approving.')
       if (!msg.approve) cancelExpansion(r)
       else if (!v.yes.includes(me.id)) {
         v.yes.push(me.id)
@@ -440,7 +470,7 @@ export function change(r: Room, msg: Message, now: number, render?: Render): Rep
         'Only the active host can propose a timer change.')
       ensure(paces.includes(msg.pace), 'Choose a valid timer.')
       ensure(msg.pace !== r.settings.pace, 'That timer is already in use.')
-      ensure(!r.expansion, 'Finish or cancel the expansion vote first.')
+      ensure(!r.expansion, 'Finish or cancel the guest vote first.')
       ensure(!r.paceVote, 'Cancel the current timer vote before proposing another.')
       r.paceVote = { id: r.rev + 1, pace: msg.pace, voters: electorate(r), yes: [me.id], round: g.round }
       bump(r, true)

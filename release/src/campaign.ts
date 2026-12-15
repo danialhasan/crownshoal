@@ -122,14 +122,14 @@ export function campaignStep(
     for (const ally of ctx.ready) {
       if (ally.manual || (ally.engagement === 'return' && !task.division?.roe)) continue
       const from = g.cells[ally.at], immobile = still(ally.kind) || (from.city && from.owner !== p)
-      if (dist(from,g.cells[v.at]) > range(g,ally) + (immobile ? 0 : stride(g,ally))) continue
-      if (value.selective && dist(from,g.cells[v.at]) > range(g,ally)) {
+      if (dist(from,g.cells[v.at]) > range(g,ally,v) + (immobile ? 0 : stride(g,ally))) continue
+      if (value.selective && dist(from,g.cells[v.at]) > range(g,ally,v)) {
         // The board stays fixed until this member's choice is complete.
         let paths = assists.get(ally)
         if (!paths) assists.set(ally, paths = ctx.approaches(ally,u))
         const canHelp = paths.some(id => {
           const near = g.cells[id]
-          return !fieldStops(g,near,ally) && dist(near,g.cells[v.at]) <= range(g,ally)
+          return !fieldStops(g,near,ally) && dist(near,g.cells[v.at]) <= range(g,ally,v)
         })
         if (!canHelp) continue
       }
@@ -182,7 +182,7 @@ export function campaignStep(
   for (const at of candidates) radius = Math.max(radius, dist(origin, g.cells[at]))
   const nearbyRivals: { unit: Unit; cell: Cell; reach: number; approach: number }[] = []
   for (const v of rivals) {
-    const cell = g.cells[v.at], reach = range(g,v)
+    const cell = g.cells[v.at], reach = range(g,v,u)
     const approach = still(v.kind) ? reach : reach + stride(g,v)
     if (dist(origin,cell) <= approach + radius + 1) nearbyRivals.push({ unit: v, cell, reach, approach })
   }

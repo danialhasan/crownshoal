@@ -23,13 +23,13 @@ export type Specialist = keyof typeof additions
 export const roster = Object.keys(additions) as Specialist[]
 export const special = (k: string): k is Specialist => Object.hasOwn(additions,k)
 export const unitNotes: Record<Specialist,string> = {
-  engineer: 'Takes towns. On supplied land, extends the line by up to two more land tiles.',
+  engineer: 'Found a city on clear land 3+ tiles from towns. Extends land supply by up to 2 tiles.',
   recovery: 'Resting neighbors regain 1 extra HP. Two trucks give the same bonus. Cannot attack or capture.',
-  skyguard: 'Reduces damage from aircraft by 1 for itself and neighbors. Cover bonuses do not stack.',
+  skyguard: 'Reduces aircraft damage by 1 for itself and neighbors. Upgrade to SAM for 4 gold to reach visible aircraft up to 6 tiles away.',
   railgun: 'Move or attack. Reaches 5 tiles with shared sight. Replies within 1 tile.',
   drone: 'Sees 2 tiles (3 with Trailcraft) and marks contacts out to 5. Cannot attack or capture.',
   awacs: 'Identifies rivals within 6 tiles (7 with Trailcraft). Cannot attack or capture.',
-  jet: 'Uses shared sight out to 6 tiles. Replies within 1 tile. Cannot capture.',
+  jet: 'Uses shared sight out to 6 tiles. Replies within 1 tile. SAM can match its reach. Cannot capture.',
   destroyer: 'Water only. Uses shared sight out to 6 tiles. Replies within 2 tiles.',
 }
 export function unitResearch(tech:string) {

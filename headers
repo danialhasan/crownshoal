@@ -8,4 +8,4 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 /index.html
-  X-Crownshoal-Version: 2.7.6
+  X-Crownshoal-Version: 2.7.7

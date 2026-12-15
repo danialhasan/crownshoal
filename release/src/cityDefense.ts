@@ -47,7 +47,7 @@ function approaches(g: Game, towns: Cell[]): Threat[] {
 function relieve(g: Game, foe: Unit, act: Act) {
   const city = g.cells[foe.at]
   const crew = army(g, g.active).filter(u => ready(g, u) &&
-    dist(g.cells[u.at], city) <= stride(g, u) + Math.max(2, range(g, u)))
+    dist(g.cells[u.at], city) <= stride(g, u) + Math.max(2, range(g, u, foe)))
   while (foe.hp > 0) {
     let best: { u: Unit; at: number; value: number } | undefined
     for (const u of crew) {
@@ -58,7 +58,7 @@ function relieve(g: Game, foe: Unit, act: Act) {
         const cell = g.cells[at], d = dist(cell, city)
         if (at !== u.at && fieldStops(g, cell, u)) continue
         const piece = at === u.at ? u : { ...u, at }
-        if (d > range(g, piece)) continue
+        if (d > range(g, piece, foe)) continue
         const hit = damage(g, piece, foe)
         const value = (hit >= foe.hp ? 40 : 0) + (d > range(g, foe) ? 5 : 0) + Math.min(hit, foe.hp) * 7 -
           dist(g.cells[u.at], cell) - (g.cells[u.at].city && at !== u.at ? 2 : 0)

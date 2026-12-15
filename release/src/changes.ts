@@ -94,6 +94,7 @@ export function equalTile(a: Cell, b: Cell) {
     a.field === b.field &&
     a.fieldOwner === b.fieldOwner &&
     a.work === b.work &&
+    a.quarter === b.quarter &&
     a.district === b.district &&
     a.remembered === b.remembered &&
     a.jurisdiction === b.jurisdiction &&

@@ -16,7 +16,7 @@ const branches:Record<Exclude<Branch,'space'>,Kind[]> = {
 }
 const advice = {
   air:'A ? marks a contact. Identify it with a friendly unit before using shared sight.',
-  land:'Engineers can take towns. Trucks help crews recover. Skyguards and Railguns need a factory.',
+  land:'Engineers can found towns on open land. Trucks help crews recover. Skyguards and Railguns need a factory.',
   sea:'Choose a factory city beside open water. A Battleship has more health. A Missile destroyer can act farther away.',
 }
 const fieldNotes: Record<Kind,string> = {
@@ -48,7 +48,7 @@ export function trainingFilters() {
     Object.entries({all:'All', land:'Ground', air:'Air', sea:'Sea'}).map(([key,label]) =>
       '<button type="button" data-do="branch-'+key+'" aria-pressed="'+(key==='all')+'">'+label+'</button>').join('')+'</div>'
 }
-export function filterTraining(panel:HTMLElement,key:string) {
+export function filterTraining(panel:HTMLElement,key:string,scrollToResults=true) {
   const selected = key==='air'||key==='sea'||key==='land' ? branches[key] : undefined
   for(const btn of panel.querySelectorAll('[data-do^="branch-"]'))
     btn.setAttribute('aria-pressed', String(btn.getAttribute('data-do')==='branch-'+key))
@@ -57,9 +57,27 @@ export function filterTraining(panel:HTMLElement,key:string) {
     const kind=art?.dataset.kind ?? art?.dataset.crewArt
     row.hidden=!!selected && !selected.includes(kind as Kind)
   }
+  if (!scrollToResults) return
   const filters=panel.querySelector<HTMLElement>('.recruit-filters')
   if(filters && filters.getBoundingClientRect().top <= (panel.querySelector('.panel-scroll')?.getBoundingClientRect().top??0)+2)
     filters.nextElementSibling?.parentElement?.querySelector('.recruit:not([hidden]),.keep-training:not([hidden])')?.scrollIntoView({block:'start'})
+}
+// A queue update replaces the panel, including the pressed tab. Carry the choice
+// only across consecutive recruiting views, including Train → Queue or repeat.
+export function rememberTraining(panel:HTMLElement) {
+  const tab=panel.querySelector<HTMLElement>('.recruit-filters [aria-pressed=true]')?.dataset.do
+  if (!tab) return
+  const active=document.activeElement
+  const control=active instanceof HTMLButtonElement && panel.contains(active) ? active.dataset.do : undefined
+  return () => {
+    if (!panel.querySelector('.recruit-filters')) return
+    filterTraining(panel,tab.slice('branch-'.length),false)
+    if (control) {
+      const match=Array.from(panel.querySelectorAll<HTMLButtonElement>('button[data-do]'))
+        .find(el=>el.dataset.do===control && !el.disabled && !el.closest('[hidden]'))
+      match?.focus({preventScroll:true})
+    }
+  }
 }
 export function recruitingTown(g:Game,p:number,k:Kind) {
   const places=cities(g,p).filter(c=>!c.city!.securing && (!needsFactory(k)||c.city!.factory) &&
@@ -114,7 +132,9 @@ export function unitGuide(key:string,button:Button,g?:Game,p=0,sector=2,localOnl
       city ? button('unitRecruit-'+k,'Recruit','compact',false,'See recruitment at '+city.city!.name):
       factory ? button('keep:build:'+factory.id,'View factory','compact',false,'View buildings at '+factory.city!.name):''
     const info=g&&u&&k==='awacs'?'Identifies rivals within '+ownSight(g,u)+' tiles for your side. Cannot attack or capture.':
-      g&&u&&k==='drone'?'Sees '+ownSight(g,u)+' tiles and marks contacts out to 5. Cannot attack or capture.':k==='engineer' && !g?.settings.logistics ? 'Takes towns. Extends a connected supply line when supply is on.' : fieldNotes[k]
+      g&&u&&k==='drone'?'Sees '+ownSight(g,u)+' tiles and marks contacts out to 5. Cannot attack or capture.':
+      u?.sam?'SAM active · +2 power against visible aircraft within 6 tiles. Other targets and replies stay at range 2.':
+      k==='engineer' && !g?.settings.logistics ? 'Can found cities on clear land and take towns. Extends supply lines when supply is on.' : fieldNotes[k]
     return '<article class="specimen"><span data-sample="'+k+'" aria-hidden="true"></span><div>'+
       '<h3>'+t.name+'</h3><small>'+hp+' HP · '+(t.move+sailing)+' move'+(t.power?' · '+((g?basePower(g,k):t.power)+fleet)+' power · '+t.range+' range':'')+sight+'</small>'+
       '<p>'+info+'</p><footer><span>'+cost+' gold · '+study+(needsFactory(k)?(g&&!u&&!city?(hull(k)?' · Needs an open coast and factory':' · Needs a factory'):' · Factory'):'')+'</span>'+action+'</footer></div></article>'

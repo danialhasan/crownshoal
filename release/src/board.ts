@@ -51,6 +51,14 @@ type Brief = {
   ghost?: Work
 }
 type Point = { x: number; y: number }
+// Renderer coordinates are in map units. Artwork is sampled at a higher
+// resolution, so source dimensions must never determine a token's footprint.
+const tokenWidth=46, tokenHeight=48
+type UnitPick = Point & {
+  id: number; owner: number; at: number
+  art?: HTMLCanvasElement; radius?: number
+  baseY?: number; badge?: { halfW: number; halfH: number }; idle?: boolean; grouped?: boolean
+}
 const point = (c: Cell) => ({ x: (c.q - c.r) * 40, y: (c.q + c.r) * 24 })
 const lift = (c: Cell) => c.height ?? (c.terrain === 'hill' ? 11 : c.terrain === 'sea' ? 0 : 7)
 const tokenPoint = (c: Cell) => ({
@@ -130,7 +138,7 @@ export class Board {
   private tiles = new Map<number, HTMLCanvasElement>()
   private sprites = new Map<string, HTMLCanvasElement>()
   private spritePixels = new WeakMap<HTMLCanvasElement, Uint8ClampedArray>()
-  private unitPicks: { id: number; owner: number; at: number; x: number; y: number; art?: HTMLCanvasElement; radius?: number }[] = []
+  private unitPicks: UnitPick[] = []
   private group?: { active: () => 'idle' | 'select' | 'off'; select: (ids: number[], additive: boolean, toggle?: boolean) => void; target?: (at:number) => void; hint?: () => void }
   private groupMarks = new Set<number>()
   private box?: { id: number; at: number; from: Point; to: Point; moved: boolean; additive: boolean; shift: boolean; strike?: { at: number; rev: number; sel: number }; mode: 'idle' | 'select'; x: number; y: number; z: number }
@@ -212,8 +220,8 @@ export class Board {
     const own = new Map(this.g.units.filter(u => u.p === this.r.you && this.visible.has(u.at)).map(u => [u.id, u.at]))
     return this.unitPicks.filter(u => {
       if (u.owner !== this.r.you || own.get(u.id) !== u.at) return false
-      const x = Math.round(this.x) + (u.x + (u.art ? u.art.width / 2 : 0)) * this.z
-      const y = Math.round(this.y) + (u.y + (u.art ? u.art.height / 2 : 0)) * this.z
+      const x = Math.round(this.x) + (u.x + (u.art ? tokenWidth / 2 : 0)) * this.z
+      const y = Math.round(this.y) + (u.y + (u.art ? tokenHeight / 2 : 0)) * this.z
       return x >= left && x <= right && y >= top && y <= bottom
     }).map(u => u.id)
   }
@@ -250,10 +258,10 @@ export class Board {
     const sampleArea = action === 'sample' ? obstacles() : undefined
     for (const u of this.unitPicks) {
       if (u.owner !== this.r.you) continue
-      const x = this.x + (u.x + (u.art?.width ?? 0) / 2) * this.z
-      const y = this.y + (u.y + (u.art?.height ?? 0) / 2) * this.z
+      const x = this.x + (u.x + (u.art ? tokenWidth : 0) / 2) * this.z
+      const y = this.y + (u.y + (u.art ? tokenHeight : 0) / 2) * this.z
       if (x <= 10 || x >= this.w - 15 || y <= 32 || y >= this.h - 32) continue
-      if (sampleArea && !placeLine(x, y, Math.round((u.art?.height ?? 8)/2*this.z)+10,
+      if (sampleArea && !placeLine(x, y, Math.round((u.art ? tokenHeight : 8)/2*this.z)+10,
         Math.min(166,this.w-20), this.w, this.h, sampleArea)) continue
       shown.add(u.id)
     }
@@ -292,9 +300,9 @@ export class Board {
       node.style.visibility = 'hidden'
       return
     }
-    const x = Math.round(this.x + (u.x + (u.art?.width ?? 0) / 2) * this.z)
-    const y = Math.round(this.y + (u.y + (u.art?.height ?? 0) / 2) * this.z)
-    const gap = Math.round((u.art?.height ?? 8) / 2 * this.z) + 10
+    const x = Math.round(this.x + (u.x + (u.art ? tokenWidth : 0) / 2) * this.z)
+    const y = Math.round(this.y + (u.y + (u.art ? tokenHeight : 0) / 2) * this.z)
+    const gap = Math.round((u.art ? tokenHeight : 8) / 2 * this.z) + 10
     const position = placeLine(x,y,gap,width,this.w,this.h,hud)
     if (!position) {
       node.style.visibility = 'hidden'
@@ -1002,16 +1010,24 @@ export class Board {
     const x = (p.x - Math.round(this.x)) / this.z,
       y = (p.y - Math.round(this.y)) / this.z
     const at = this.tileAt(x, y)
-    // A marked move, attack or development site keeps its terrain target,
-    // even when a neighbouring unit's artwork overlaps it.
-    if (!unitsFirst && (this.walk.has(at) || this.hits.has(at) || this.sites.has(at))) return at
+    // Only explicit city development targets the ground through a piece.
+    // A walk or attack highlight behind a visible unit must never steal it.
+    if (!unitsFirst && this.sites.has(at)) return at
     for (let i = this.unitPicks.length - 1; i >= 0; i--) {
       const unit = this.unitPicks[i]
       if (unit.radius !== undefined) {
         if (Math.hypot(x - unit.x, y - unit.y) <= unit.radius) return unit.at
         continue
       }
-      const art = unit.art!, px = Math.floor(x - unit.x), py = Math.floor(y - unit.y)
+      const dx=x-unit.x, dy=y-unit.y
+      // The health bar and number stay fixed while idle artwork bobs.
+      const cx=dx-tokenWidth/2, cy=y-unit.baseY!
+      if (unit.badge && Math.abs(cx+15)<unit.badge.halfW && Math.abs(cy+22)<unit.badge.halfH) return unit.at
+      if ((cx>=-14 && cx<14 && cy>=11 && cy<17) ||
+          (unit.idle && cx>=-18 && cx< -11 && cy>=10 && cy<17) ||
+          (unit.grouped && cx>=7 && cx<20 && dy>=3 && dy<14)) return unit.at
+      if (dx<0 || dx>=tokenWidth || dy<0 || dy>=tokenHeight) continue
+      const art=unit.art!, px=Math.floor(dx*art.width/tokenWidth), py=Math.floor(dy*art.height/tokenHeight)
       if (px < 0 || py < 0 || px >= art.width || py >= art.height) continue
       let pixels = this.spritePixels.get(art)
       if (!pixels) {
@@ -1147,6 +1163,7 @@ export class Board {
         prev.scar !== c.scar ||
         prev.beacon !== c.beacon ||
         prev.district !== c.district ||
+        prev.quarter !== c.quarter ||
         prev.work !== c.work ||
         prev.city?.wall !== c.city?.wall ||
         (c.work && c.built != null && this.g.cells[c.built]?.owner !== g.cells[c.built]?.owner) ||
@@ -1336,7 +1353,7 @@ export class Board {
       if (preview >= 0 && (this.hits.has(preview) || this.walk.has(preview)))
         heading = bearingOnBoard(c, this.g.cells[preview])
     }
-    const key = h + u.kind + (sea ? 's' : 'l') + tint.color + tint.shadow + heading + tint.doctrine
+    const key = h + u.kind + (sea ? 's' : 'l') + tint.color + tint.shadow + heading + tint.doctrine + (u.sam ? ':sam' : '')
     const pt = tokenPoint(c),
       anim = sending ?? this.motion.get(u.id)
     if (anim) {
@@ -1383,12 +1400,14 @@ export class Board {
       }
       return
     }
-    if (!this.sprites.has(key)) this.sprites.set(key, unitSprite(h, u.kind, sea, tint, heading))
+    if (!this.sprites.has(key)) this.sprites.set(key, unitSprite(h, u.kind, sea, tint, heading, u.sam))
     if (faded) ctx.globalAlpha = 0.28
     else if (u.used && u.p === this.g.active) ctx.globalAlpha = 0.82
     const art = this.sprites.get(key)!
-    ctx.drawImage(art, x - 23, y - 32 + bob, 46, 48)
-    if (!this.shot && !this.brief && this.groupTiles.has(u.at)) {
+    const left=x-tokenWidth/2, top=y-32+bob
+    ctx.drawImage(art, left, top, tokenWidth, tokenHeight)
+    const grouped=!this.shot && !this.brief && this.groupTiles.has(u.at)
+    if (grouped) {
       // A small pixel chevron matches the roster stripe and stays distinct
       // from the blue move dots, even beside a same-colour unassigned unit.
       const sx = x + 13, sy = y - 28 + bob
@@ -1401,7 +1420,6 @@ export class Board {
       ctx.fillRect(sx - 2, sy + 3, 5, 2)
       ctx.fillRect(sx, sy + 5, 1, 2)
     }
-    if (!sending) this.unitPicks.push({ id: u.id, owner: u.p, at: u.at, x: x - 23, y: y - 32 + bob, art })
     if (!faded) ctx.globalAlpha = 1
     ctx.fillStyle = '#081d3f'
     ctx.fillRect(x - 14, y + 11, 28, 6)
@@ -1410,8 +1428,12 @@ export class Board {
     ctx.fillRect(x - 13, y + 12, Math.ceil((26 * hp) / maxHp(this.g, u)), 4)
     ctx.fillStyle = tint.shadow
     ctx.fillRect(x - 13, y + 15, Math.ceil((26 * hp) / maxHp(this.g, u)), 1)
-    if (!faded && u.p >= 0 && numbers(this.g) && (this.z >= 0.61 || style.badges === 'all') && this.z >= 0.39)
-      houseMark(ctx, x - 15, y - 22, numberOf(u.p), tint.color, this.z, pinned, true)
+    let badge: UnitPick['badge']
+    if (!faded && u.p >= 0 && numbers(this.g) && (this.z >= 0.61 || style.badges === 'all') && this.z >= 0.39) {
+      const half=houseMark(ctx, x - 15, y - 22, numberOf(u.p), tint.color, this.z, pinned, true)
+      badge={halfW:(half+(pinned?2:0))/this.z, halfH:(pinned?10:8)/this.z}
+    }
+    if (!sending) this.unitPicks.push({ id:u.id, owner:u.p, at:u.at, x:left, y:top, baseY:y, art, badge, idle, grouped })
     ctx.globalAlpha = 1
     if (u.p < 0) this.text('!', x, y - 30, 20, '#ffe261', true)
     if (idle) {
@@ -1614,8 +1636,8 @@ export class Board {
     ctx.save()
     for (const u of this.unitPicks) {
       if (u.radius === 0 || u.owner !== this.r.you || (!this.groupMarks.has(u.id) && !preview.has(u.id))) continue
-      const x = Math.round(this.x) + (u.x + (u.art ? u.art.width / 2 : 0)) * this.z
-      const y = Math.round(this.y) + (u.y + (u.art ? u.art.height / 2 : 0)) * this.z
+      const x = Math.round(this.x) + (u.x + (u.art ? tokenWidth / 2 : 0)) * this.z
+      const y = Math.round(this.y) + (u.y + (u.art ? tokenHeight / 2 : 0)) * this.z
       // Brackets leave the center of the sprite, its banner and route readable.
       const px=Math.round(x),py=Math.round(y)
       // At strategic scale the four corners would merge into a solid block.
@@ -1631,8 +1653,8 @@ export class Board {
         ctx.stroke()
         continue
       }
-      const wide=Math.max(6,Math.round((u.art ? u.art.width*.43 : u.radius??5)*this.z))
-      const high=Math.max(6,Math.round((u.art ? u.art.height*.4 : u.radius??5)*this.z))
+      const wide=Math.max(6,Math.round((u.art ? tokenWidth*.43 : u.radius??5)*this.z))
+      const high=Math.max(6,Math.round((u.art ? tokenHeight*.4 : u.radius??5)*this.z))
       const len=Math.max(3,Math.min(10,Math.round(wide*.41)))
       for(const sign of [-1,1]) for(const side of [-1,1]) {
         const cx=px+wide*sign, cy=py+high*side

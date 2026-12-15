@@ -242,7 +242,7 @@ export function bulletin(
   if (news.length > 220) news.length = 220
 }
 export function canPlaceTreasure(g: Game, c: Cell | undefined): c is Cell {
-  return !!c && !c.city && !c.chest && !c.beacon && c.field === undefined && c.built === undefined && !g.units.some((u) => u.at === c.id)
+  return !!c && !c.city && !c.quarter && !c.chest && !c.beacon && c.field === undefined && c.built === undefined && !g.units.some((u) => u.at === c.id)
 }
 function actOn(g: Game, kind: EventKind, rng: () => number, hand?: Hand) {
   if (isHazard(kind)) {
@@ -261,7 +261,7 @@ function actOn(g: Game, kind: EventKind, rng: () => number, hand?: Hand) {
   if (kind === 'cache') {
     const clear = (c: Cell) => canPlaceTreasure(g, c)
     if (hand && hand.at !== -1 && !canPlaceTreasure(g, g.cells[hand.at])) return false
-    const candidates = g.cells.filter((c) => !c.city && !c.beacon && !c.chest && c.field === undefined && c.built === undefined)
+    const candidates = g.cells.filter((c) => !c.city && !c.quarter && !c.beacon && !c.chest && c.field === undefined && c.built === undefined)
     if (!candidates.length) return false
     const preferred = hand && g.cells[hand.at]
     let count = 0,

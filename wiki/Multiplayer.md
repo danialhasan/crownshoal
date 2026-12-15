@@ -17,6 +17,15 @@ Choose **Plan ahead** to try moves, construction, training and [research](Resear
 
 When your turn starts, choose **Review**. For example, if you planned to move into an empty town and another player got there first, check the live map and remove the move if needed. The list marks invalid orders **Skip**. Choose **Apply** to play the valid orders in sequence. You can keep playing afterward.
 
+## Invite a guest during a match
+
+1. The host opens **Players → Invite guest · Take over a bot**, enters the guest’s name, selects the bot and chooses **Start vote and get link**.
+2. Send the one-use link privately to the guest. They have ten minutes to open it and choose **Join as guest**. They see a waiting screen until the handoff.
+3. Each active human player, including anyone away, approves in **Players**. The host’s proposal counts as approval. A decline cancels the invitation.
+4. At the start of the next round after everyone approves and the guest checks in, the guest takes over the same house with its cities, units, research and gold. The map and turn order stay the same.
+
+A bot covering an absent player stays reserved for that player. Use **Invite back** for their return. On eligible smaller maps, **Invite player** offers a separate vote to expand the map and add a new house.
+
 ## Leave and return
 
 - **Changing devices** — Choose **Game menu → Move to another device** or **Move seat** in the lobby. Open the private link on the new device within ten minutes and choose **Move to this device**. This signs out the original browser.

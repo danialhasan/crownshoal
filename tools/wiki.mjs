@@ -60,6 +60,7 @@ write('Units', lines(
   list, '',
   '## How matchups work','',
   'The Tank destroyer has 2 base power. It gets 4 extra against a Tank, but has only 5 base HP. The Skyguard reduces damage from aircraft by 1 on its tile and adjacent friendly tiles. Overlapping protection still deducts only 1. These bonuses change individual exchanges, so a higher price alone does not predict the winner.', '',
+  'To match a Missile jet’s reach, select a ready **Skyguard** and choose **Upgrade to SAM** for 4 gold. It gains 2 power against aircraft and can reach them up to 6 tiles away with shared sight. A question mark alone is insufficient. Other targets and automatic replies stay at range 2.', '',
   'The Mage, Artillery and Railgun can move or attack on a turn. Other units with power can normally do both. An injured unit deals less damage. A survivor that can reach its opponent may reply. See [Shared sight and replies](Visibility.md) and [Research](Research.md).'))
 const techRows = Object.entries(studies).map(([id,[name,gold,parent,detail]]) => {
   const unlocks = entries.filter(([,u])=>u.tech===id).map(([,u])=>u.name)

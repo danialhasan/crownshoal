@@ -3,7 +3,7 @@ from pathlib import Path
 import contextlib,os,signal,subprocess as sp,time,urllib.request as http
 Path('proof').mkdir(exist_ok=True)
 @contextlib.contextmanager
-def service(folder,root=".",version="2.7.6",port=47973):
+def service(folder,root=".",version="2.7.7",port=47973):
  origin=f"http://127.0.0.1:{port}/"
  with open('proof/restart-wrangler.log','a') as output:
   process=sp.Popen(['node_modules/.bin/wrangler','dev','--local','--ip','127.0.0.1','--port',str(port),'--inspector-port','0','--show-interactive-dev-session=false','--log-level','warn','--persist-to',folder],cwd=root,stdout=output,stderr=output,start_new_session=True,env=dict(os.environ,WRANGLER_SEND_METRICS='false'))

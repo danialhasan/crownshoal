@@ -29,7 +29,7 @@ export const hazardInfo = {
 } as const
 export const isHazard = (k: string): k is Hazard => hazards.includes(k as Hazard)
 const gap = (a: Cell, b: Cell) => Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r))
-const bare = (c: Cell) => !c.city && !c.beacon && !c.chest && c.field === undefined && c.built === undefined && !c.district
+const bare = (c: Cell) => !c.city && !c.quarter && !c.beacon && !c.chest && c.field === undefined && c.built === undefined && !c.district
 const dry = (c: Cell) => c.terrain !== 'sea'
 const edge = (c: Cell) => c.coast !== undefined && c.coast !== 0
 export function disaster(g: Game, kind: Hazard, rng: () => number, hand?: Hand, visible?: Set<number>) {

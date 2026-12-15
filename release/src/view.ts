@@ -204,8 +204,9 @@ export function publicGame(g: Game, id: number, visible: Set<number>, common?: C
       : {}),
     settings: { ...g.settings },
     pacts: g.pacts.map((p) => ({ ...p })),
-    players: g.players.map(({ chart, production, reports, groups, groupSeq, campaignTurn, survey, ...p }) => ({
+    players: g.players.map(({ chart, production, reports, groups, groupSeq, campaignTurn, settledTurn, survey, ...p }) => ({
       ...p,
+      ...(p.id === id && settledTurn === g.turn ? { settledTurn } : {}),
       ...(p.id===id && survey?.turn===g.turn ? {survey: structuredClone(survey)} : {}),
       ...(p.id === id && campaignTurn === g.turn ? { campaignTurn } : {}),
       ...(p.id === id && groups?.length ? { groups: structuredClone(groups) } : {}),
@@ -274,6 +275,7 @@ export function project(r: State, you: number, now: number, common?: Common, pre
     ...(r.paceVote ? { paceVote: { id: r.paceVote.id, pace: r.paceVote.pace,
       voters: [...r.paceVote.voters], yes: [...r.paceVote.yes] } } : {}),
     ...(r.expansion ? { expansion: { id: r.expansion.id, name: r.expansion.name,
+      ...(r.expansion.botSeat !== undefined ? { botSeat: r.expansion.botSeat } : {}),
       voters: [...r.expansion.voters], yes: [...r.expansion.yes], joined: r.expansion.joined,
       expires: r.expansion.expires } } : {}),
     counts: common ? common.counts.slice() : totals?.counts,

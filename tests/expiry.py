@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='crownshoal-expiry-') as tmp:
     if con.execute('pragma table_info(feedback)').fetchall():
      return con.execute('SELECT count(*) FROM feedback').fetchone()[0]
  def send():
-  data={'id':str(uuid.uuid4()),'screen':'notes','message':'Local expiry test','category':'other','version':'2.7.6'}
+  data={'id':str(uuid.uuid4()),'screen':'notes','message':'Local expiry test','category':'other','version':'2.7.7'}
   q=request.Request(origin+'/feedback',data=json.dumps(data).encode(),headers={'Content-Type':'application/json','Origin':origin})
   with request.urlopen(q,timeout=5) as r:assert r.status==201
  with service(db,work,port=port):

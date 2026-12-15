@@ -1,12 +1,22 @@
 <!doctype html>
-<html lang="en" data-revision="2a79031626d4cce0"><head>
+<html lang="en" data-revision="6d718bf025e5fdee"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crownshoal · Release notes</title><meta name="description" content="See what’s new in Crownshoal, what’s in testing, and how to play the latest version.">
 <link rel="icon" href="/crown.svg"><link rel="stylesheet" href="/notes.css"><link rel="stylesheet" href="/notes-feedback.css"><script defer src="/notes-feedback.js"></script><script defer src="/notes.js"></script></head>
 <body><nav><div class="wrap bar"><a class="mark" href="/"><span class="crown"></span>Crownshoal</a><div class="stamp"><b></b><span id="status" role="status">Release notes</span></div></div></nav>
-<main class="wrap"><header><div class="hero"><div class="tag">Release notes &nbsp; / &nbsp; Crownshoal 2.7.6 · Live</div>
-<h1>Chart a longer course</h1><p>Choose <b>Route</b> on a unit and hover over a distant tile to preview the path. Your unit can keep moving toward it over several turns.</p>
+<main class="wrap"><header><div class="hero"><div class="tag">Release notes &nbsp; / &nbsp; Crownshoal 2.7.7 · Live</div>
+<h1>Found a city and watch it grow</h1><p>Move a ready <b>Engineer</b> onto clear land at least 3 tiles from any city. Choose <b>Found city</b> to check the site and confirm. Your Engineer becomes the settlement, which can train next turn.</p>
 <div class="hero-actions"><a class="play" href="/">Play Crownshoal <span aria-hidden="true">›</span></a><button type="button" class="send-feedback" data-feedback="notes" aria-haspopup="dialog">Feedback</button><a class="schedule-link" href="#schedule">Release schedule</a></div></div></header>
+<section class="fix" aria-labelledby="city-growth-title" id="city-growth"><div class="patch-top"><h2 id="city-growth-title">From town to metropolis</h2><span class="phase shipped">2.7.7</span></div>
+<p>Found one city each turn for 6 gold. Grassland starts with 1 population, woods cost only 4 gold and hills give a palisade. Leave resources and existing buildings intact.</p>
+<p>At 5 population, secure cities grow by 1 every turn. A windmill and a local orchard or fishery double that rate. At 8, 12 and 17 population, new towers rise and neighborhoods spread to open tiles. Their streets cost 1 move and resting there restores 1 extra HP to friendly crews.</p>
+<p>In recruitment, choose <b>Air</b> and press <b>+ Queue</b> as many times as you need. Your filter and position stay put.</p></section>
+<section class="fix" aria-labelledby="guests-title" id="guest-handoff"><div class="patch-top"><h2 id="guests-title">Bring a friend into a running match</h2></div>
+<p>Hosts can select <b>Players → Invite guest · Take over a bot</b>. Pick a bot and share the private link with your guest. It works once for 10 minutes.</p>
+<p>After the guest checks in and all active players approve, the guest inherits that house next round. Its cities, units, research and gold carry over. Bots covering absent friends stay reserved.</p></section>
+<section class="fix" aria-labelledby="map-fixes"><div class="patch-top"><h2 id="map-fixes">Select the unit you see</h2></div>
+<p>Click or tap a unit, its number or its health bar to select it, even over a highlighted tile. Tap exposed ground to pick the tile behind it.</p>
+<p>Select a ready <b>Skyguard → Upgrade to SAM</b> for 4 gold. It gains 2 power against aircraft and can reach aircraft your house sees within 6 tiles. Its other attacks and replies stay at range 2.</p></section>
 <section class="fix" aria-labelledby="score"><div class="patch-top"><h2 id="score">Map music</h2><span class="phase shipped">2.7.6</span></div><p>Open <b>Game menu</b> and choose <b>Music</b> to adjust the original score or switch it off. The music stops when you leave the game or switch tabs.</p></section>
 <section class="fix" aria-labelledby="shortcuts">
 <p>Open <b>Orders</b> and choose <b>Change objective</b> on a division. You can still review the route before you save.</p>
@@ -52,6 +62,7 @@
 <section class="timetable" id="schedule" aria-labelledby="roadmap">
 <div class="tt-heading"><h2 id="roadmap">Release schedule</h2><p>Strongholds <span>·</span> Online and solo</p></div>
 <ol>
+<li class="tt-tested"><div class="tt-when"><b>Live</b><span>2.7.7</span></div><div><h3>Growing cities and faster recruitment</h3><p>Engineers can settle new towns. Cities reach level 6 and recruitment keeps your unit filter after you queue.</p></div></li>
 <li class="tt-tested"><div class="tt-when"><b>Live</b><span>2.7.6</span></div><div><h3>Map music and route previews</h3><p>Preview a route across several turns and adjust music from the Game menu.</p></div></li>
 <li class="tt-tested"><div class="tt-when"><b>Live</b><span>2.7.5</span></div>
 <div><h3>Anonymous button counts</h3><p>Sharing starts on for new browsers. You can turn it off on the home screen. Existing opt-outs stay off.</p></div></li>

@@ -30,6 +30,6 @@ If this is your first turn, **select your Scout**, look for a lighthouse, then t
 | **Esc** | Cancel a selection or close a panel. |
 | **F2** | Give feedback on a clear map. |
 
-These pages cover new games in version **2.7.6**. Older saves keep their rules. In a custom game, check **Game menu → How to play** for the objective and limits that apply to your board.
+These pages cover version **2.7.7**. In a custom game or an older save, check **Game menu → How to play** for the objective and limits that apply to your board.
 
 Want to fix a page? [Suggest an edit](https://github.com/danialhasan/crownshoal/tree/main/wiki) or [describe what you saw](https://github.com/danialhasan/crownshoal/issues/new). Keep room codes and private seat links out of public posts.

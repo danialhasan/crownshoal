@@ -6,6 +6,7 @@ import { supportPlan } from './supportPlan.ts'
 import { still, supportOnly, takesLand, hasCoverRules } from './unitRoles.ts'
 import {
   apply,
+  samIssue, samAgainst, samRange,
   modern,
   hasWorks,
   berth,
@@ -120,6 +121,12 @@ export function botTurn(g: Game, report?: (action: Action) => void, candidate?: 
   // or send the only defender away. Build tactical sight after these actions.
   const { holding, recruits } = defendCities(g, act)
   const enemies = g.units.filter((unit) => unit.p !== p)
+  // Spend on at most one upgrade per turn, only for a visible, legal air target.
+  if (hasRoster(g.settings)) {
+    const guard = army(g,p).find(u => u.kind === 'skyguard' && !samIssue(g,p,u) &&
+      targets(g,{...u,sam:true}).some(v => v.kind === 'jet' || v.kind === 'plane'))
+    if (guard) act({type:'sam', id:guard.id, at:guard.at, turn:g.turn})
+  }
   if (strategy) {
     const team: Unit[] = []
     for (const u of army(g, p)) {
@@ -225,7 +232,7 @@ export function botTurn(g: Game, report?: (action: Action) => void, candidate?: 
         threats.push({
           unit: v,
           steps: distanceRow(g, b),
-          reach: range(g, v),
+          reach: range(g, v, u),
           threat: (hard || (!!w && !easy)) && u.hp <= damage(g, v, u),
           score: (w ? (b.owner === p ? 8 + w.defend / 4 : w.attack / 5) : b.owner === p ? 24 : 6) + (v.hp <= damage(g, u, v) ? 6 : 0),
         })
@@ -276,7 +283,8 @@ export function botTurn(g: Game, report?: (action: Action) => void, candidate?: 
         for (const v of threats) {
           const d = v.steps[id]
           if (d < 4) close = true
-          if (d <= rr) attack = Math.max(attack, v.score + (d > v.reach ? (w ? w.reach / 12 : 3) : 0))
+          if (d <= (samAgainst(u,v.unit) ? samRange : rr))
+            attack = Math.max(attack, v.score + (d > v.reach ? (w ? w.reach / 12 : 3) : 0))
           if (v.threat && d <= v.reach) best -= w ? w.caution / (hard ? 8 : 14) : 3
           // The same ordered list covers every enemy that could reach any
           // candidate tile. Reuse its distance and range for support scoring.
@@ -479,7 +487,7 @@ export function botTurn(g: Game, report?: (action: Action) => void, candidate?: 
   const available = new Set<number>()
   if (me.gold > 0)
     for (const city of owned) {
-      if (city.city!.pop === 5) continue
+      if (city.city!.pop >= 5) continue
       for (const c of nearby(g, city)) if (c.resource && c.built === undefined) available.add(c.id)
     }
   for (const id of [...available].sort((a, b) => a - b)) {

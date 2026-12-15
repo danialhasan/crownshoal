@@ -156,6 +156,7 @@ export type Player = Seat & {
   tint?: { color: string; shadow: string }
   gold: number
   campaignTurn?: number
+  settledTurn?: number
   survey?: Survey
   light: number
   tech: Tech[]
@@ -180,6 +181,7 @@ export type City = {
 }
 export type District = 'market' | 'tower'
 export type Cell = {
+  quarter?: boolean
   field?: number
   fieldOwner?: number
   scar?: Scar
@@ -215,6 +217,7 @@ export type Unit = {
   recoveredRound?: number
   protectedByTower?: boolean
   airShield?: boolean
+  sam?: true
   raid?: number
   id: number
   at: number
@@ -274,6 +277,8 @@ export type Game = {
   seed: number
 }
 export type Action =
+  | { type: 'found'; turn: number; id: number; at: number }
+  | { type: 'sam'; turn: number; id: number; at: number }
   | { type: 'doctrine'; turn: number; style: Doctrine }
   | { type:'survey'; sector:number; turn:number }
   | import('./campaignOrders.ts').Approval
@@ -301,8 +306,8 @@ export type Action =
   | { type: 'end' | 'resign' }
 export const dist = (a: Pick<Cell, 'q' | 'r'>, b: Pick<Cell, 'q' | 'r'>) =>
   Math.max(Math.abs(a.q - b.q), Math.abs(a.r - b.r))
-// City and beacon locations are fixed when a world is created. Their owners
-// and levels stay live through the tile references, including after a capture.
+// Ownership and levels stay live through tile references. Founding a city
+// invalidates the index before calculating any sight, production or score.
 type Places = {
   towns: Cell[]
   lights: Cell[]
@@ -328,7 +333,7 @@ export function landmarks(g: Game) {
     for (const c of g.cells) {
       if (c.district || c.work === 'fob') districts.push(c)
       if (c.work) works.push(c)
-      if (c.city || c.built !== undefined || c.field !== undefined) {
+      if (c.city || c.quarter || c.built !== undefined || c.field !== undefined) {
         charted.push(c)
         observable[c.id] = 1
       }
@@ -369,7 +374,16 @@ function registerProject(g: Game, c: Cell) {
   if (c.district || c.work === 'fob') recordProject(index.districts, c)
 }
 export const cities = (g: Game, p: number) => landmarks(g).towns.filter((c) => c.owner === p)
-export const level = (c: Cell) => (c.city!.pop >= 5 ? 3 : c.city!.pop >= 2 ? 2 : 1)
+const populationSteps = [0, 2, 5, 8, 12, 17] as const
+export const level = (c: Cell) => {
+  const pop = c.city!.pop
+  for (let i = populationSteps.length - 1; i > 0; i--) if (pop >= populationSteps[i]) return i + 1
+  return 1
+}
+export const growingCities = (g: Game) => !!g.settings.strongholds && hasRoster(g.settings) && hasWorks(g)
+export const populationLimit = (g: Game) => growingCities(g) ? populationSteps[populationSteps.length - 1] : 5
+export const populationGoal = (g: Game, c: Cell) => Math.min(populationLimit(g), populationSteps[level(c)] ?? populationLimit(g))
+export const populationFloor = (c: Cell) => populationSteps[level(c) - 1]
 export const has = (g: Game, p: number, t: string) => !t || !!g.players[p]?.tech.includes(t as Tech)
 export const maxHp = (g: Game, u: Unit) => troops[u.kind].hp + (has(g, u.p, 'drill') ? 2 : 0)
 export const capacity = (g: Game, p: number) => (fullStart(g.settings) ? 9 : 2) + cities(g, p).reduce((s, c) => s + level(c), 0) + 2 * workCount(g, p, 'barracks')
@@ -483,7 +497,7 @@ export function districtChoice(g: Game, city: Cell, kind: District) {
   const existing = nearby(g, city).filter((c) => c.built === city.id && c.district)
   return (
     !existing.some((c) => c.district === kind) &&
-    (existing.length === 0 || (level(city) === 3 && has(g, city.owner!, 'planning')))
+    (existing.length === 0 || (level(city) >= 3 && has(g, city.owner!, 'planning')))
   )
 }
 export function freeSite(g: Game, c: Cell, p: number) {
@@ -606,7 +620,7 @@ export function sheltered(g: Game, c: Cell, p: number) {
   return false
 }
 export const travel = (g: Game, c: Cell, p: number) =>
-  ((c.terrain === 'wood' || c.terrain === 'hill') && !has(g, p, 'trails')) ||
+  (!c.quarter && (c.terrain === 'wood' || c.terrain === 'hill') && !has(g, p, 'trails')) ||
   (c.deep && !has(g, p, 'sailing'))
     ? 2
     : 1
@@ -852,7 +866,7 @@ function rememberTile(p: Player, c: Cell) {
       old.city.watch !== c.city.watch
     )
       chart[c.id] = { ...c, city: { ...c.city, trained: false, securing: undefined } }
-  } else if (c.field !== undefined || old?.field !== undefined || (c.built !== undefined && !old))
+  } else if (c.field !== undefined || old?.field !== undefined || old?.quarter !== c.quarter || (c.built !== undefined && !old))
     chart[c.id] = { ...c }
 }
 function observe(g: Game, p: Player, ids: number[]) {
@@ -964,6 +978,9 @@ function recordAction(g: Game, p: number, a: Action, reconcileAll = true) {
       }
       return
     }
+    case 'found':
+      explore(g)
+      return
     case 'end':
     case 'resign':
       // Projects are recorded for their witnesses as they happen. Without a transfer
@@ -1072,8 +1089,21 @@ export function moveOptions(g: Game, u: Unit): readonly number[] {
 export const replyRange = (g: Game, u: Unit) =>
   supportOnly(u.kind) ? 0 : shared(u.kind) ? (hull(u.kind) ? 2 : 1) :
   Math.max(troops[u.kind].range, g.cells[u.at].terrain === 'sea' && has(g, u.p, 'fleet') ? 2 : 1)
-export const range = (g: Game, u: Unit) =>
-  shared(u.kind) ? troops[u.kind].range : g.settings.trial?.airCover && (u.kind === 'plane' || u.kind === 'battleship') ? 6 : replyRange(g,u)
+export const samCost = 4
+export const samRange = 6
+export const samBonus = 2
+export const samAgainst = (u: Unit, v: Unit) => u.kind === 'skyguard' && u.sam === true && wing(v.kind)
+export function samIssue(g: Game, p: number, u: Unit) {
+  if (!hasRoster(g.settings) || u.p !== p || u.kind !== 'skyguard') return 'Choose your Skyguard.'
+  if (u.sam) return 'This Skyguard already has SAM.'
+  if (u.used || u.skipTurn === g.turn) return 'Choose a ready Skyguard.'
+  if (g.players[p].gold < samCost) return 'Need ' + (samCost - g.players[p].gold) + ' more gold.'
+}
+// An upgraded piece keeps its ordinary reach for ground and sea, and for
+// automatic replies. Only a deliberate order against visible aircraft extends it.
+export const range = (g: Game, u: Unit, opponent?: Unit) =>
+  opponent && samAgainst(u,opponent) ? samRange : shared(u.kind) ? troops[u.kind].range :
+  g.settings.trial?.airCover && (u.kind === 'plane' || u.kind === 'battleship') ? 6 : replyRange(g,u)
 export function airShield(g:Game, v:Unit) {
   return hasCoverRules(g) && v.p>=0 && (v.airShield ??
     g.units.some(u=>u.p===v.p && coverUnit(g,u.kind) && dist(g.cells[u.at],g.cells[v.at])<=1))
@@ -1091,21 +1121,22 @@ export function damage(g: Game, u: Unit, v: Unit) {
       : 0
   const power =
     basePower(g, u.kind) +
+    (samAgainst(u,v) ? samBonus : 0) +
     (u.kind === 'breaker' && v.kind === 'tank' ? 4 : 0) +
     (g.cells[u.at].terrain === 'sea' && has(g, u.p, 'fleet') ? 1 : 0)
   return Math.max(1, Math.ceil(power * (0.5 + (u.hp / maxHp(g, u)) * 0.5)) - defense)
 }
 export function targets(g: Game, u: Unit) {
   if (supportOnly(u.kind) || u.used || u.p < 0 || u.skipTurn === g.turn || (u.moved && (still(u.kind)))) return []
-  const reach = range(g, u),
+  const base = range(g, u),
     source = g.cells[u.at]
-  return g.units.filter(
-    (v) =>
-      v.p !== u.p &&
-      dist(source, g.cells[v.at]) <= reach &&
+  return g.units.filter(v => {
+    if (v.p === u.p) return false
+    const reach = u.sam ? range(g,u,v) : base
+    return dist(source, g.cells[v.at]) <= reach &&
       (reach <= 3 || canSee(g, u.p, g.cells[v.at], u)) &&
-      (!g.pacts.length || !peace(g, u.p, v.p)),
-  )
+      (!g.pacts.length || !peace(g, u.p, v.p))
+  })
 }
 function witnesses(g: Game, p: number, at: number, also?: number) {
   const atCell = g.cells[at]
@@ -1605,6 +1636,71 @@ function removeCasualty(g: Game, u: Unit) {
   if (g.players[u.p]?.groups?.length) detachUnits(g, u.p, [u.id])
   g.units = g.units.filter((other) => other !== u)
 }
+// Site quality comes entirely from the existing map. No dice rolls or new
+// terrain are needed when a saved match gains the founding action.
+export function settlementSite(g: Game, c: Cell) {
+  const wood = c.terrain === 'wood', hill = c.terrain === 'hill'
+  return {
+    cost: wood ? 4 : 6, pop: c.terrain === 'grass' ? 1 : 0, wall: hill,
+    benefit: wood ? 'Woodland timber saves 2 gold.' : hill ? 'Hill towns start with a palisade.' :
+      'Grassland starts with 1 population.',
+    coastal: around(g,c).some(t => t.terrain === 'sea'),
+  }
+}
+export function settlementIssue(g: Game, p: number, c: Cell) {
+  if (!growingCities(g)) return 'This match uses the original city rules.'
+  if (c.terrain === 'sea') return 'Choose dry land.'
+  if (c.city || c.beacon || c.chest || c.resource || c.scar || c.built !== undefined ||
+      c.field !== undefined || c.work || c.district || c.quarter)
+    return 'Choose clear land without a resource, structure or hazard.'
+  if (nearby(g,c).some(tile => tile.city)) return 'Move at least 3 tiles from every city, including villages.'
+  if (c.owner !== null || c.control !== undefined || territory(g,c)) return 'Choose unclaimed land.'
+  if (g.players[p].settledTurn === g.turn) return 'You can found one city per turn.'
+}
+export function settlementReady(g: Game, p: number, u: Unit) {
+  if (u.kind !== 'engineer' || u.p !== p || u.used || u.skipTurn === g.turn)
+    return 'Choose a ready Engineer.'
+  const c = g.cells[u.at]
+  const issue = settlementIssue(g,p,c)
+  if (issue) return issue
+  const cost = settlementSite(g,c).cost
+  if (g.players[p].gold < cost) return 'Need ' + (cost - g.players[p].gold) + ' more gold.'
+}
+// The first five people come from the normal economy. Once a town reaches
+// level three, its residents grow the city without spending the player's gold.
+export function cityGrowth(g: Game, c: Cell) {
+  if (!growingCities(g) || !c.city || c.city.pop < 5 || c.city.pop >= populationLimit(g) ||
+      c.owner === null || cityProductionIssue(g,c)) return 0
+  let food = false, mill = false
+  for (const b of nearby(g,c)) if (b.built === c.id) {
+    if (b.work === 'mill') mill = true
+    if (b.resource === 'fruit' || b.resource === 'fish') food = true
+  }
+  return Math.min(populationLimit(g) - c.city.pop, food && mill ? 2 : 1)
+}
+function growTown(g: Game, home: Cell) {
+  const city = home.city!, p = home.owner!
+  if (!growingCities(g) || city.pop < 5 || cityProductionIssue(g,home)) return false
+  const was = level(home), gain = cityGrowth(g,home)
+  city.pop += gain
+  const tier = level(home)
+  if (tier > was) note(g,p,'grew ' + city.name + ' to level ' + tier + '.',home.id)
+  if (tier <= 3) return !!gain
+  // A neighborhood follows the local border. It leaves existing orders alone
+  // and can be replaced by a deliberate building project later.
+  const local = nearby(g,home)
+  const count = local.filter(b => b.quarter && territory(g,b)?.id === home.id).length
+  if (count >= tier - 3) return !!gain
+  const available = (b: Cell) => b.terrain !== 'sea' && !b.city && !b.resource && !b.chest && !b.beacon &&
+    !b.quarter && !b.district && !b.work && !b.scar && b.field === undefined && b.built === undefined &&
+    b.owner === null && territory(g,b)?.id === home.id && !on(g,b.id) &&
+    !g.players[p].production?.some(q => q.items.some(item => item.at === b.id))
+  const site = around(g,home).find(available) ?? ring(g,home,2).find(available)
+  if (!site) return !!gain
+  site.quarter = true
+  registerProject(g,site)
+  return true
+}
 function eliminate(g: Game, p: number) {
   g.players[p].out = true
   delete g.players[p].production
@@ -1683,7 +1779,7 @@ export function resolveRaids(g: Game) {
     )
     if (!exposed.length) continue
     exposed.sort((a, b) => level(b) - level(a) || a.id - b.id)
-    const open = (b: Cell) => !b.city && !b.beacon && b.built === undefined && !b.chest && !on(g, b.id)
+    const open = (b: Cell) => !b.city && !b.quarter && !b.beacon && b.built === undefined && !b.chest && !on(g, b.id)
     let city = exposed[0], tile: Cell | undefined
     if (g.settings.fairOrders === true) {
       // Rotate towns each wave, sites after a full town cycle. Advancing both
@@ -1728,7 +1824,9 @@ function next(g: Game) {
     if (!u.used && !u.moved) {
       if (logisticsEnabled(g) && u.hp < maxHp(g, u)) supply ??= supplyNetwork(g, g.active)
       const nearCity = !!resting?.some((c) => dist(c, g.cells[u.at]) <= 1)
-      u.hp = Math.min(maxHp(g, u), u.hp + idleRestHP(g, u, nearCity, supply) + careBonus(g,u))
+      const tile = g.cells[u.at]
+      const rest = tile.quarter && territory(g,tile)?.owner === u.p ? 1 : 0
+      u.hp = Math.min(maxHp(g, u), u.hp + idleRestHP(g, u, nearCity, supply) + careBonus(g,u) + rest)
     }
   }
   if (g.players[g.active].survey) delete g.players[g.active].survey
@@ -1787,6 +1885,7 @@ function next(g: Game) {
     p = g.players[a]
   g.pacts = g.pacts.filter((t) => !t.until || t.until > g.round)
   for (const c of cities(g, a)) {
+    if (growTown(g,c)) reconcileAll = true
     c.city!.trained = false
     delete c.city!.securing
   }
@@ -1935,6 +2034,32 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
   if ('tech' in a) check(typeof a.tech === 'string', 'Choose a skill.')
   if ('kind' in a) check(typeof a.kind === 'string', 'Choose a unit.')
   switch (a.type) {
+    case 'sam': {
+      const u = g.units.find(v => v.id === a.id && v.p === p)
+      check(u && a.turn === g.turn && u.at === a.at && on(g,a.at) === u, 'Choose your Skyguard on this tile this turn.')
+      const issue = samIssue(g,p,u)
+      check(!issue,issue!)
+      spend(samCost)
+      u.sam = true
+      note(g,p,'upgraded a Skyguard to SAM.',u.at)
+      break
+    }
+    case 'found': {
+      const u = g.units.find(v => v.id === a.id && v.p === p)
+      check(u && a.turn === g.turn && u.at === a.at && on(g,a.at) === u, 'Choose your Engineer on this tile this turn.')
+      const issue = settlementReady(g,p,u)
+      check(!issue,issue!)
+      const c = g.cells[u.at], site = settlementSite(g,c)
+      spend(site.cost)
+      removeCasualty(g,u)
+      me.settledTurn = g.turn
+      c.owner = p
+      c.city = { name: 'New ' + cityLabel(c.id,0), capital:null, pop:site.pop, trained:true,
+        securing:true, ...(site.wall ? {wall:true} : {}) }
+      places.delete(g.cells)
+      note(g,p,'founded ' + c.city.name + '.',c.id)
+      break
+    }
     case 'survey': {
       const issue=surveyIssue(g,p)
       check(!issue,issue)
@@ -2038,6 +2163,7 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
       check(home, 'Choose visible open ground beside a secure city without a minefield.')
       spend(fieldCost)
       c.field = home.id
+      delete c.quarter
       c.fieldOwner = p
       registerProject(g, c)
       note(g, p, 'placed a minefield.', c.id)
@@ -2095,10 +2221,11 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
       const city = a.work === 'fob' ? baseFor(g, c, p)! : territory(g, c)!
       spend(works[a.work].cost)
       c.work = a.work
+      delete c.quarter
       c.built = city.id
       registerProject(g, c)
       delete c.resource
-      if (a.work === 'mill') city.city!.pop = Math.min(5, city.city!.pop + 1)
+      if (a.work === 'mill' && city.city!.pop < 5) city.city!.pop++
       note(g, p, 'built ' + works[a.work].name + ' for ' + city.city!.name + '.', c.id)
       break
     }
@@ -2179,6 +2306,7 @@ function resolveAction(g: Game, p: number, a: Action, chart?: ReadonlySet<number
       spend(4)
       c.built = b.id
       c.district = a.district
+      delete c.quarter
       registerProject(g, c)
       delete c.resource
       note(

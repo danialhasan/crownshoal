@@ -79,9 +79,86 @@ function flag(ctx: C, x: number, y: number, c: string, s: string) {
   r(x + 8, y + 2, 4, 4, s)
   r(x + 2, y + 1, 4, 1, ivory)
 }
+// Keep the skyline inside the same diamond and draw from back to front.
+// The roof stripe, pennant and factory stack stay readable under a unit.
+function cityBlock(ctx: C, x: number, y: number, w: number, floors: number, roof: string, glass: boolean) {
+  const { r } = painter(ctx)
+  const h = floors * 4 + 3, top = y - h, edge = x - w
+  r(edge-1, top-1, w*2+3, h+2, ink)
+  r(edge, top, w*2+1, h, glass ? '#5fa7c6' : '#f9d398')
+  r(x+2, top, w-1, h, glass ? '#28547e' : '#b36a4f')
+  r(edge, top, 1, h, glass ? '#b9ffff' : '#fff3bd')
+  for (let i = 0; i < floors; i++) {
+    const row = top + 3 + i*4
+    r(edge+1,row,w*2-1,3,glass ? '#19446c' : '#9d5950')
+    for (let dx = 2; dx < w*2; dx += 3) {
+      const lit = (i*13 + x + dx + 60) % 5 < 2
+      r(edge+dx,row,2,2,lit ? '#ffde75' : dx > w+1 ? '#34678b' : glass ? '#83f4ff' : '#32516e')
+    }
+  }
+  r(edge-1,top-2,w*2+3,4,ink)
+  r(edge,top-1,w*2+1,2,roof)
+  r(edge,top-1,w+1,1,ivory)
+  r(x-2,y-3,4,4,ink)
+  r(x-1,y-2,2,3,'#ffd267')
+}
+function neighborhood(ctx: C, c: Cell, color: string, shade: string) {
+  const {l, e, r} = painter(ctx)
+  for (const d of [-1,1]) {
+    l(-20, -12*d,20,12*d,'#695e56',5)
+    l(-19, -12*d,21,12*d,'#dbc797',3)
+  }
+  e(0,6,23,6,'#14345355')
+  cityBlock(ctx,0,-4,5,2,color,false)
+  cityBlock(ctx,-14,5,5,c.id%2+1,shade,false)
+  cityBlock(ctx,14,5,5,2-c.id%2,color,false)
+  for(const x of [-6,6]) {
+    r(x,7,2,4,'#674435')
+    e(x,6,3,3,'#226556')
+    e(x-1,5,2,2,'#8bd451')
+  }
+  if (c.terrain === 'wood') pine(ctx,-22,0,10)
+}
+function skyline(ctx: C, c: Cell, color: string, shade: string) {
+  const {r,e,l} = painter(ctx)
+  const tier = level(c), modern = tier >= 5, center = tier === 4 ? 4 : tier === 5 ? 6 : 7
+  e(0,6,30,9,'#16344f66')
+  e(0,5,27,8,ink)
+  e(0,4,25,7,'#bdbdab')
+  l(-18,3,0,12,ivory,2)
+  l(18,3,0,12,ivory,2)
+  if (tier === 6) {
+    cityBlock(ctx,-21,1,5,4,shade,true)
+    cityBlock(ctx,21,1,5,5,color,true)
+  }
+  cityBlock(ctx,-12,-2,6,tier-1,shade,modern)
+  cityBlock(ctx,12,-2,6,tier-2,color,modern)
+  cityBlock(ctx,0,1,7,center,color,true)
+  const peak = -center*4-4
+  r(-4,peak-3,9,4,ink)
+  r(-3,peak-2,7,3,modern ? '#8cfaff' : ivory)
+  if (tier === 6) {
+    r(-1,peak-6,3,6,ink)
+    r(0,peak-6,1,6,gold)
+    r(-1,peak-7,3,2,'#ff9152')
+  }
+  flag(ctx,-13,tier === 6 ? -38 : -32,color,shade)
+  cityBlock(ctx,-15,7,5,tier-3,color,false)
+  cityBlock(ctx,15,7,5,tier-3,shade,modern)
+  if (c.city!.factory) {
+    r(19,-17,6,22,ink)
+    r(20,-16,4,20,'#d77048')
+    for(const h of [-15,-10,-5]) r(20,h,4,2,ivory)
+    r(18,-18,8,3,ink)
+  }
+  cityBlock(ctx,0,10,7,2,shade,false)
+  r(-4,0,9,2,gold)
+  r(-1,-2,3,3,ivory)
+}
 function town(ctx: C, c: Cell, color: string, shade: string) {
   const { r, l, e } = painter(ctx)
   const city = c.city!
+  if (level(c) >= 4) return skyline(ctx,c,color,shade)
   if ((city as typeof city & { factory?: boolean }).factory) {
     e(0, 7, 24, 5, '#36564e88')
     r(-20, -12, 38, 21, ink)
@@ -452,6 +529,11 @@ export function tileSprite(g: Game, c: Cell, mist: boolean) {
     if (c.city.wall) paintPalisade(ctx, true, color, shadow)
   }
   else if (c.beacon) lighthouse(ctx, house?.color || '#8d8d98', house?.shadow || '#484763')
+  else if (c.quarter) {
+    const owner = c.remembered ? null : c.control ?? (c.jurisdiction != null ? g.cells[c.jurisdiction]?.owner : null)
+    const tint = owner == null ? null : playerTint(g,owner)
+    neighborhood(ctx,c,tint?.color || '#dd9063',tint?.shadow || '#a9504e')
+  }
   else if (c.work) {
     const source = c.built === undefined ? undefined : g.cells[c.built]
     const owner = c.control ?? (!c.remembered && !source?.remembered ? source?.owner : null)
@@ -559,8 +641,23 @@ export function tileSprite(g: Game, c: Cell, mist: boolean) {
 // portrait again. Keep a bounded set of unmounted originals and return a
 // fresh canvas so two panels can display the same piece independently.
 const portraits = new Map<string, HTMLCanvasElement>()
-export function unitSprite(house: number, kind: Kind, sailing: boolean, tint?: Tint, heading?: number) {
+export function unitSprite(house: number, kind: Kind, sailing: boolean, tint?: Tint, heading?: number, sam = false): HTMLCanvasElement {
   const h: Pigment = tint ?? { ...(houses[house] ?? { color: '#d1c5ac', shadow: '#684768' }), doctrine: 'western' }
+  const art = pieceArt(h, kind, sailing, heading)
+  if (sam && kind === 'skyguard') {
+    // Include the gold chevrons in the sprite itself so the hit mask follows them.
+    const ctx = art.getContext('2d')!
+    ctx.save()
+    ctx.setTransform(art.width / 46,0,0,art.height / 48,0,0)
+    ctx.fillStyle = '#062548'
+    ctx.fillRect(18,2,10,10)
+    ctx.fillStyle = '#ffda54'
+    for (const y of [3,7]) for (let k = 0; k < 4; k++) ctx.fillRect(19 + k*2,y + (k === 0 || k === 3 ? 2 : 0),2,2)
+    ctx.restore()
+  }
+  return art
+}
+function pieceArt(h: Pigment, kind: Kind, sailing: boolean, heading?: number) {
   if (heading === undefined) {
     const key = [kind, sailing, h.doctrine, h.color, h.shadow].join(':')
     let art = portraits.get(key)

@@ -122,7 +122,7 @@ function threats(g: Game, u: Unit, at: number, excluded?: number, approach?: Ret
   let immediate = 0, approaching = 0
   for (const enemy of g.units) {
     if (enemy.p === u.p || enemy.id === excluded || peace(g, u.p, enemy.p)) continue
-    const distance = dist(g.cells[at], g.cells[enemy.at]), reach = range(g, enemy)
+    const distance = dist(g.cells[at], g.cells[enemy.at]), reach = range(g, enemy, u)
     if (distance <= reach) immediate += damage(g, enemy, defender)
     else if (!still(enemy.kind) && distance <= reach + stride(g, enemy))
       approaching += damage(g, enemy, defender) * (approach?.(enemy, at, reach) ?? 0.35)

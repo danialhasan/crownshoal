@@ -38,7 +38,7 @@ async function exercise(engine,width,height) {
       const data = req.postDataJSON()
       assert.deepEqual(Object.keys(data).sort(),['category','id','message','screen','version'])
       assert.match(data.id,/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/)
-      assert.equal(data.version,'2.7.6')
+      assert.equal(data.version,'2.7.7')
       posts.push(data)
       if (reply==='abort') return route.abort()
       if (reply==='private') return route.fulfill({status:422,json:{ok:false}})
@@ -63,7 +63,7 @@ async function exercise(engine,width,height) {
       else await press(frame.locator(selector+' [data-feedback]').first())
       const d=dialog(frame)
       await d.waitFor()
-      assert.equal(await d.locator('#pf-context').textContent(),label+' · v2.7.6')
+      assert.equal(await d.locator('#pf-context').textContent(),label+' · v2.7.7')
       await d.locator('textarea:focus').waitFor({timeout:1200}).catch(async err=>{
         console.log('focus',await d.evaluate(el=>el.ownerDocument.activeElement.id),label)
         await shot('focus')

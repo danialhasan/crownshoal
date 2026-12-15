@@ -1,6 +1,7 @@
 import { clickPaths } from './clickPaths.ts'
+import { cityGrowth, growingCities, populationFloor, populationGoal, populationLimit, settlementIssue, settlementReady, settlementSite } from './rules.ts'
 import { feedbackButton, installPlayerFeedback } from './playerFeedback.ts'
-import { trainingList, trainingFilters, filterTraining, unitGuide, drawUnitSamples, recruitingTown } from './unitGuide.ts'
+import { trainingList, trainingFilters, filterTraining, rememberTraining, unitGuide, drawUnitSamples, recruitingTown } from './unitGuide.ts'
 import { hasRoster, fullStart, startingArmies, surveyIssue, sectors, special, unitResearch, supportOnly, still, takesLand, hull, wing, hasCoverRules, unitNotes, shared, coverUnit } from './unitRoles.ts'
 import './playerFeedback.css'
 import { version as feedbackVersion } from '../package.json'
@@ -205,7 +206,7 @@ import {
   price,
   researchDiscount,
   cityProductionIssue,
-  range, replyRange, airShield,
+  range, replyRange, airShield, samIssue, samCost, samBonus, samRange, samAgainst,
   resources,
   score,
   stride,
@@ -457,6 +458,7 @@ function close() {
 }
 function overlay(key: string, title: string, content: string, wide = false, dismiss = true) {
   clearScene()
+  const restoreTraining = (key === 'keep-units' || key === 'train') && rememberTraining(shade)
   const last = modal === key ? shade.querySelector('.panel-scroll')?.scrollTop || 0 : 0
   if (modal === 'fight' && key !== 'fight') board?.previewBattle()
   if (!['city', 'train', 'resource', 'study'].includes(key)) panelParent = undefined
@@ -471,6 +473,7 @@ function overlay(key: string, title: string, content: string, wide = false, dism
     ? '<div class="back-row">' + button('backPanel', '‹ Back to ' + panelParent.label, 'compact') + '</div>'
     : ''
   shade.innerHTML = panel(title, privateHint + parent + content, dismiss ? 'close' : '', wide)
+  if (restoreTraining) restoreTraining()
   if (['entry', 'sandbox', 'trials'].includes(key))
     shade.querySelector('.panel-head .square')?.insertAdjacentHTML('beforebegin', feedbackLink('setup', 'help-link'))
   app.inert = true
@@ -909,7 +912,14 @@ document.addEventListener('submit', (e) => {
   if ((e.target as HTMLElement).id === 'frontier-form') {
     const guest = (element('guestName') as HTMLInputElement).value.trim()
     if (!guest) return toast('Enter the new player’s name.')
-    if (!busy && room && canExpand(room) && !room.expansion) void send({ op: 'proposeExpansion', name: guest })
+    const picker = document.getElementById('botSeat') as HTMLSelectElement | null
+    const botSeat = picker ? Number(picker.value) : undefined
+    if (busy || !room || room.expansion) return
+    if (botSeat === undefined ? !canExpand(room) : !guestBots(room).some(s => s.id === botSeat)) {
+      standings()
+      return toast('That invitation is no longer available.')
+    }
+    void send({ op: 'proposeExpansion', name: guest, botSeat })
     return
   }
   if ((e.target as HTMLElement).id !== 'setup') return
@@ -1101,7 +1111,7 @@ async function send(order: Order, c = room?.code || '', immediate = false) {
         overlay('expired', 'Guest invitation', '<div class="stack"><p>' + escape(err.message) + '</p>' + button('close', 'Main menu', 'gold') + '</div>')
       } else if (order.op === 'join' && /already started/.test(err.message)) {
         overlay('started', 'Match in progress', `<div class="stack">
-          <p><strong>Joining as a new player?</strong> You need a private guest link for a match that has started. Ask the host to open <strong>Players → Invite player</strong> and expand to Vast.</p>
+          <p><strong>Joining as a new player?</strong> Ask the host for a private link from <strong>Players → Invite guest</strong> to take over a bot. Smaller maps may also offer <strong>Invite player</strong> to expand to Vast.</p>
           <small>If the vote has started, the host can choose Replace private link. If there’s no invite option, join the next game in the lobby.</small>
           <p>If a bot took your place, ask the host to open <strong>Players → Invite back</strong> and send you a private return link.</p>
           <p>Already playing on another device? Open the game menu there and choose <strong>Move to another device</strong>. Open the private link here to keep your seat.</p>
@@ -1264,7 +1274,16 @@ function accept(result: Reply, order: Order, c: string, allowLinkPanel = true) {
   } else {
     renderMatch(turnPlan.preview ?? r, expanded ? undefined : priorPreview ?? old,
       result.expired || expanded ? { op: 'poll' } : order)
-    if (expanded || old?.waitingForExpansion) {
+    const taken = old?.code === r.code ? old.expansion?.botSeat : undefined
+    if (taken !== undefined && old?.expansion?.id !== r.expansion?.id &&
+        r.seats[taken] && !r.seats[taken].bot && r.seats[taken].name === old?.expansion?.name) {
+      if (modal === 'expansionLink') close()
+      if (r.you === taken) {
+        const home = cities(r.game, r.you)[0]
+        if (home) { selectTile(home.id, true); board?.flyTo(home.id) }
+      }
+      toast(r.seats[taken].name + ' took over House ' + numberOf(taken) + '.')
+    } else if (expanded || (old?.waitingForExpansion && taken === undefined)) {
       const guest = r.game.players.at(-1)!
       if (r.you === guest.id) {
         const home = cities(r.game, r.you)[0]
@@ -1277,7 +1296,8 @@ function accept(result: Reply, order: Order, c: string, allowLinkPanel = true) {
     } else if (expansionToken) showExpansionLink(r, expansionToken)
     else if (r.expansion?.id !== old?.expansion?.id && r.expansion && r.expansion.voters.includes(r.you) &&
              !r.expansion.yes.includes(r.you) && modal !== 'standings')
-      toast('Open Players to vote on inviting ' + r.expansion.name + ' and expanding to Vast.')
+      toast('Open Players to vote on inviting ' + r.expansion.name + (r.expansion.botSeat !== undefined
+        ? ' to take over House ' + numberOf(r.expansion.botSeat) + '.' : ' and expanding to Vast.'))
     else if (old?.expansion && !r.expansion && r.game.winner === null) {
       if (modal === 'expansionLink') close()
       toast('Guest invite closed. The map stays the same.')
@@ -2177,6 +2197,10 @@ function describeBeat(g: Game, b: Beat) {
       return prefix + unit + ' attacked'
     case 'train':
       return prefix + 'Trained ' + troops[a.kind].name
+    case 'sam':
+      return prefix + 'Upgraded a Skyguard to SAM'
+    case 'found':
+      return prefix + 'Founded ' + tileName(g.cells[a.at])
     case 'build':
       return prefix + 'Gathered resources'
     case 'recover':
@@ -2329,6 +2353,16 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
     } else if (a.type === 'doctrine') {
       close()
       toast(lookLabels[a.style] + ' unit art saved.')
+    } else if (a.type === 'sam') {
+      chosen = a.at
+      close()
+      ring('buy')
+      toast('SAM ready · Select a visible aircraft within ' + samRange + ' tiles.')
+    } else if (a.type === 'found') {
+      chosen = a.at
+      close()
+      ring('buy')
+      toast((g.cells[a.at]?.city?.name ?? 'City') + ' founded. Train here next turn.')
     } else if (a.type === 'end' || a.type === 'resign') {
       chosen = -1
       close()
@@ -2452,6 +2486,12 @@ function renderMatch(r: View, old: View | undefined, order: Order) {
   } else if (modal === 'siteField' || modal === 'clearField') {
     if ((modal === 'siteField') !== (g.cells[chosen]?.field === undefined)) close()
     else fieldPanel()
+  } else if (modal === 'samUpgrade') {
+    const guard = on(g,chosen)
+    if (g.turn !== old?.game?.turn || !guard || samIssue(g,r.you,guard)) close()
+  } else if (modal === 'settlement') {
+    if (g.turn !== old?.game?.turn || on(g,chosen)?.kind !== 'engineer') close()
+    else settlementPanel()
   } else if (modal === 'study') study()
   else if (modal === 'doctrine') chooseStyle()
   else if (modal === 'standings' || (modal === 'timerVote' && (r.paceVote || r.expansion)) ||
@@ -2662,6 +2702,7 @@ function selectTile(at: number, center = false, recenter = true, fromKeys = fals
   details()
 }
 function tileName(c: Cell) {
+  if (c.quarter) return 'Neighborhood'
   if (c.field !== undefined) return 'Minefield'
   if (c.work) return works[c.work].name
   if (c.city) return c.city.name
@@ -2776,7 +2817,7 @@ function details() {
           : !affordable
             ? 'No affordable projects. Check gold and research.'
             : '<b class="growth">+</b> Growth &nbsp; <b class="district">◆</b> District only'
-    markup(slot, `<div class="grow"><h3>${c.city!.name} · ${c.city!.pop}/${level(c) === 1 ? 2 : 5} pop.</h3><small>${note}</small></div>
+    markup(slot, `<div class="grow"><h3>${c.city!.name} · ${c.city!.pop}/${populationGoal(g,c)} pop.</h3><small>${note}</small></div>
     <div class="row">${button('city', 'City', 'compact')}${button('cancelPlan', 'Done', 'compact gold')}</div>
     ${bonus ? '<div class="row free-bonus"><small>Free bonus</small>' + button('industry', '+1 income', 'compact') + button('watch', '+2 sight', 'compact') + '</div>' : ''}`)
     return
@@ -2791,6 +2832,8 @@ function details() {
           ? roundLights(g.settings) ? 'Hold for 1 light at round end.' : 'Hold for 1 light on your next turn.'
           : d.city && d.owner !== p
             ? d.city.wall ? 'Break the palisade first, then hold for one more turn.' : 'Hold until your next turn to claim.'
+            : u.kind === 'engineer' && growingCities(g) && r.visible.includes(d.id) && !settlementIssue(g,p,d)
+              ? 'Potential city · ' + settlementSite(g,d).cost + ' gold. ' + settlementSite(g,d).benefit
             : still(u.kind)
               ? 'Moving ends this unit’s turn.'
               : d.deep
@@ -2872,7 +2915,7 @@ function details() {
     const own = u.p === p,
       rogue = u.p < 0
     title =
-      (rogue ? 'Rogue' : troops[u.kind].name) +
+      (rogue ? 'Rogue' : u.sam ? 'SAM Skyguard' : troops[u.kind].name) +
       (c.terrain === 'sea' && takesLand(u.kind) ? ' · Ship' : '')
     const state = rogue
       ? 'Raiding'
@@ -2894,7 +2937,8 @@ function details() {
       add(tracked === u.id ? 'unpin' : 'trace-' + u.id, tracked === u.id ? 'Unpin' : 'Follow unit', true, '')
     if (u.kind === 'artillery') body += '<br>' + basePower(g, u.kind) + ' power · Move or attack this turn.'
     if (hasRoster(g.settings) && special(u.kind)) {
-      body += '<br>' + unitNotes[u.kind]
+      body += '<br>' + (u.sam ? 'SAM · +' + samBonus + ' power against visible aircraft within ' +
+        samRange + ' tiles. Other targets and replies stay at range ' + replyRange(g,u) + '.' : unitNotes[u.kind])
       if(own && !shared(u.kind)) body+='<br>Sight '+ownSight(g,u)
     }
     if (hasCoverRules(g)) {
@@ -2902,7 +2946,9 @@ function details() {
         body += '<br>Sight ' + ownSight(g,u) + ' · Shared sight extends your reach.'
         if (own && enemy.length) body += '<br>' + spottedBy(g,u,enemy[0])
       }
-      if (coverUnit(g,u.kind)) body += '<br>Anti-air · Covers this tile and adjacent allies.'
+      if (coverUnit(g,u.kind)) body += u.sam || !hasRoster(g.settings)
+        ? '<br>Air cover · This tile and adjacent allies take 1 less damage from aircraft. Cover does not stack.'
+        : '<br>Air cover does not stack.'
       else if (airShield(g,u)) body += hasRoster(g.settings)?'<br>Air cover · One less damage from aircraft.':'<br>Air cover · One less damage from Planes.'
     }
     if (u.kind === 'breaker') body += '<br>+4 power against Tanks.'
@@ -2920,6 +2966,14 @@ function details() {
       else if (own) body += '<br>Hold ' + c.city.name + ' until next turn to claim it. Train one turn later.'
       else body += '<br>This crew can claim ' + c.city.name + ' on its next turn.'
     }
+    if (own && u.kind === 'skyguard' && !u.sam && hasRoster(g.settings) && !turnPlan.preview && g.winner === null) {
+      add('samUpgrade', 'Upgrade to SAM ' + gold(samCost), turn && !samIssue(g,p,u))
+    }
+    if (own && u.kind === 'engineer' && growingCities(g) && !turnPlan.preview && g.winner === null) {
+      const ready = turn && !settlementReady(g,p,u)
+      add('foundCity', ready ? 'Found city ' + gold(settlementSite(g,c).cost) : 'Found city', true, ready ? 'gold' : '')
+    }
+    if (c.quarter) body += '<br>Neighborhood · 1 move. Friendly crews recover 1 extra HP when resting.'
     if (c.city && c.owner === p) {
       add('city', c.city.name, true, '')
       if (turn && sites(g, c, p).size) add('plan', 'Plan tiles', true, 'gold')
@@ -2951,11 +3005,11 @@ function details() {
     const tint = playerTint(g,u.p)
     const team = !own && !rogue ? '<span class="unit-owner">' + state + '</span>' : ''
     const status = team || '<span class="unit-state' + (own && !u.used ? ' active' : '') + '">' + state + '</span>'
-    portraitKey = [u.kind,c.terrain === 'sea',tint.color,tint.shadow,tint.doctrine].join(':')
+    portraitKey = [u.kind,c.terrain === 'sea',tint.color,tint.shadow,tint.doctrine,!!u.sam].join(':')
     unitHead = `<div class="unit-name"><h3>${title}</h3></div>
       <div class="unit-colors">${badge}</div>
       <div class="unit-stats"><span aria-label="${u.hp} of ${maxHp(g,u)} health">${icon('heart')} ${u.hp}/${maxHp(g,u)}</span>
-        <span>Move ${rogue ? 0 : stride(g,u)}</span><span>${supportOnly(u.kind) ? u.kind==='recovery' ? '+1 rest' : 'Sight '+ownSight(g,u) : 'Range '+range(g,u)}</span>${status}</div>`
+        <span>Move ${rogue ? 0 : stride(g,u)}</span><span>${supportOnly(u.kind) ? u.kind==='recovery' ? '+1 rest' : 'Sight '+ownSight(g,u) : u.sam ? 'Air '+samRange+' · Other '+range(g,u) : 'Range '+range(g,u)}</span>${status}</div>`
     if (own) unitCare = careHint(g, u)
   } else if (c.city) {
     title = c.city.name + ' · Lv ' + level(c)
@@ -2989,6 +3043,9 @@ function details() {
     title = tileName(c) + (c.biome ? ' · ' + regionNames[c.biome] : '')
     if (c.field !== undefined) {
       body = c.fieldOwner === p ? 'Your vehicles pass freely.' : 'Stops hostile land vehicles for this turn.'
+    } else if (c.quarter) {
+      body = 'Streets cost 1 move. Friendly crews recover 1 extra HP when resting here. Building here replaces the neighborhood.'
+      if (b?.city && b.owner === p) add('switchCity-' + b.id, b.city.name, true, '')
     } else if (c.work) {
       body = workSummary(g,c)
       const home = g.cells[c.built!]
@@ -3013,7 +3070,7 @@ function details() {
           : !b || b.owner !== p
             ? 'Outside your borders. Claim or grow a nearby city.'
             : b.city!.pop >= 5
-              ? b.city!.name + ' is at maximum population.'
+              ? growingCities(g) ? 'This city has finished resource growth. Check its population in Manage city.' : b.city!.name + ' is at maximum population.'
               : '+' +
                 Math.min(info[2], 5 - b.city!.pop) +
                 ' population for ' +
@@ -3076,7 +3133,7 @@ function details() {
     placeUnitCard(element('actionbar'), slot)
     const portrait = slot.querySelector<HTMLElement>('.unit-portrait')!
     if (!portrait.firstChild)
-      portrait.append(unitSprite(g.players[u.p]?.house ?? -1, u.kind, c.terrain === 'sea', playerTint(g,u.p)))
+      portrait.append(unitSprite(g.players[u.p]?.house ?? -1, u.kind, c.terrain === 'sea', playerTint(g,u.p), undefined, u.sam))
     return
   }
   if (c.city?.wall) body += '<br>Palisade · one extra turn before capture.'
@@ -3106,9 +3163,31 @@ function fieldPanel() {
     ${options || '<small>' + (!turn ? 'Wait for your turn.' : 'No eligible unit. Check the tile for an enemy or an active truce.') + '</small>'}
     ${button('close','Back to map')}</div>`)
 }
+function settlementPanel() {
+  const { g, p, c, u, turn, me, r } = current()
+  if (!u || u.p !== p || u.kind !== 'engineer' || !growingCities(g) || turnPlan.preview) return close()
+  const site = settlementSite(g,c)
+  const issue = turn ? settlementReady(g,p,u) : 'Wait for your turn.'
+  const clear = !settlementIssue(g,p,c)
+  const options = turn && !clear ? [...moves(g,u).keys()].map(at => g.cells[at])
+    .filter(d => r.visible.includes(d.id) && !settlementIssue(g,p,d))
+    .sort((a,b) => dist(c,a) - dist(c,b) || a.id - b.id).slice(0,3) : []
+  const sites = options.map(d => button('siteMove-' + d.id,
+    'Preview ' + bearing(c,d) + ' · ' + dist(c,d) + ' · ' + tileName(d) + ' ' + gold(settlementSite(g,d).cost),'compact')).join('')
+  overlay('settlement','Found city',
+    '<div class="stack"><div class="row"><h3>' + escape(tileName(c)) + '</h3>' + gold(me.gold) + '</div>' +
+    (clear ? '<p>' + site.benefit + (site.coastal ? ' The coast gives access to ships.' : '') + '</p>' +
+      '<small>Your Engineer becomes the settlement. It claims nearby land now and can train next turn.</small>' : '') +
+    (issue ? '<p>' + issue + '</p>' : '') +
+    (clear ? button('settle-' + u.id + '-' + c.id + '-' + g.turn,'Found city for ' + gold(site.cost),'gold',!!issue) : '') +
+    (sites ? '<small>Nearby possibilities · Check the site after moving.</small>' + sites : '') +
+    '<small>Choose open land at least 3 tiles from all cities. Grassland adds 1 population, woods cost 4 gold instead of 6, and hills start with a palisade. One new city per turn.</small>' +
+    button('close','Back to map','compact') + '</div>')
+}
 function cityInfo(g: Game, c: Cell) {
   const b = c.city!
-  return `+${yieldGold(g, c)} gold · ${b.pop >= 5 ? 'Full population' : b.pop + '/' + (level(c) === 1 ? 2 : 5) + ' population'}${b.securing ? ' · Train next turn' : b.trained ? ' · Trained' : ''}`
+  const gain = cityGrowth(g,c)
+  return `+${yieldGold(g, c)} gold · ${b.pop}/${populationGoal(g,c)} population${gain ? ' · +' + gain + ' next turn' : ''}${b.securing ? ' · Train next turn' : b.trained ? ' · Trained' : ''}`
 }
 function bearing(city: Cell, c: Cell) {
   const q = c.q - city.q,
@@ -3176,10 +3255,12 @@ function manage() {
           .map((o) => o.info)
           .join('')}</details>`
       : ''
-  const limit = level(c) === 1 ? 2 : 5
+  const limit = populationGoal(g,c)
+  const floor = b.pop === populationLimit(g) ? 0 : populationFloor(c)
+  const size = b.pop === populationLimit(g) ? 5 : limit - floor
   const population = Array.from(
-    { length: 5 },
-    (_, i) => '<i class="' + (i < b.pop ? 'filled' : '') + '"></i>',
+    { length: size },
+    (_, i) => '<i class="' + (i < b.pop - floor ? 'filled' : '') + '"></i>',
   ).join('')
   const navigation =
     owned.length < 2
@@ -3204,7 +3285,15 @@ function manage() {
       '<small><strong>' + factoryReason + '</strong> +1 gold per turn. Unlocks Artillery, Planes and coastal Battleships.</small></div>'
     : ''
   const housing = !options.length && canHouse(g, c, p)
-  const hint = housing
+  const gain = cityGrowth(g,c)
+  const blocks = local.filter(t => t.quarter && territory(g,t)?.id === c.id).length
+  const hint = growingCities(g) && b.pop >= 5
+    ? (b.pop >= populationLimit(g) ? 'Metropolis · Maximum population.' :
+        gain ? '+' + gain + ' population each turn. Level ' + (level(c)+1) + ' in ' + Math.ceil((limit - b.pop)/gain) + ' turn(s).' :
+          'Growth resumes when the city is secure.') +
+      (gain === 1 && limit - b.pop > 1 ? ' A windmill plus a local orchard or fishery doubles growth.' : '') +
+      ' Neighborhoods ' + blocks + '/' + Math.max(0,level(c)-3) + ' · One can grow on open land per turn from level 4.'
+    : housing
     ? ''
     : !available.size
       ? b.pop === 5
@@ -3220,7 +3309,7 @@ function manage() {
     b.name,
     `<div class="stack city-building">${navigation}
     <div class="city-overview"><div class="row"><h3>Level ${level(c)} <em>+${yieldGold(g, c)} gold / turn</em></h3>${gold(me.gold)}</div>
-    <div class="row"><div class="pop-meter">${population}</div><small>${b.pop === 5 ? 'Full population' : b.pop + '/' + limit + ' population'}</small></div>
+    <div class="row"><div class="pop-meter">${population}</div><small>${b.pop + '/' + limit + ' population'}</small></div>
     ${districts ? '<small class="city-assets">' + districts + '</small>' : ''}</div>
     ${bonus}
     ${g.settings.strongholds ? '<div class="keep-city-actions">' + button('keep:build:' + c.id, 'Buildings', 'compact green') +
@@ -3293,7 +3382,7 @@ function resource(at = chosen, preferred = planning) {
   const city = choices.find((v) => v.id === preferred) ?? eligible[0] ?? home
   if (!city.city) return
   const picker = choices.length > 1 ? select('project-city', 'Develop for', String(city.id),
-    Object.fromEntries(choices.map((v) => [v.id, escape(v.city!.name) + ' · ' + v.city!.pop + '/5 pop.']))) : ''
+    Object.fromEntries(choices.map((v) => [v.id, escape(v.city!.name) + ' · ' + v.city!.pop + '/' + populationGoal(g,v) + ' pop.']))) : ''
   const productionIssue = cityProductionIssue(g, city)
   projectTile = at
   projectCity = city.id
@@ -3404,11 +3493,12 @@ function preview(u: Unit, v: Unit) {
     damage(g,u,{...v,airShield:false}) : hit
   const report = hasCoverRules(g) ?
     '<div class="sky-report"><strong>'+spottedBy(g,u,v)+'</strong>' +
-    '<span>Distance ' + dist(g.cells[u.at],g.cells[v.at]) + ' · Sight ' + ownSight(g,u) + ' · Range ' + range(g,u) + '</span>' +
+    '<span>Distance ' + dist(g.cells[u.at],g.cells[v.at]) + ' · Sight ' + ownSight(g,u) + ' · Range ' + range(g,u,v) + '</span>' +
+    (samAgainst(u,v) ? '<b>SAM · +' + samBonus + ' power against aircraft</b>' : '') +
     (uncovered>hit ? '<b>Anti-air · '+uncovered+' → '+hit+' damage</b>' :
       hull(u.kind) && airShield(g,v) ? (hasRoster(g.settings)?'<b>Air cover only affects aircraft.</b>':'<b>Air cover only affects Planes.</b>') : '') + '</div>' : ''
   const side = (a: Unit, d: number) =>
-    `<div class="stack tight center subtle"><div class="face-off" aria-hidden="true"></div><h3>${a.p < 0 ? 'Rogue' : troops[a.kind].name}</h3><span>${icon('heart')} ${a.hp} → ${Math.max(0, a.hp - d)}</span></div>`
+    `<div class="stack tight center subtle"><div class="face-off" aria-hidden="true"></div><h3>${a.p < 0 ? 'Rogue' : a.sam ? 'SAM Skyguard' : troops[a.kind].name}</h3><span>${icon('heart')} ${a.hp} → ${Math.max(0, a.hp - d)}</span></div>`
   overlay(
     'fight',
     'Combat preview',
@@ -3425,6 +3515,7 @@ function preview(u: Unit, v: Unit) {
         g.cells[piece.at].terrain === 'sea',
         playerTint(g, piece.p),
         i ? 4 : 0,
+        piece.sam,
       ),
     )
   }
@@ -3454,6 +3545,11 @@ function canExpand(r: View) {
   return mayPlan(r) && r.host === r.you && !r.paceVote &&
     frontierRadius(r.settings, r.seats.length, r.game.radius)>0
 }
+function guestBots(r: View) {
+  if (!mayPlan(r) || r.host !== r.you || r.paceVote) return []
+  const players = r.game.players
+  return r.seats.filter(s => s.bot && !s.canReturn && players[s.id]?.bot && !players[s.id].out)
+}
 function frontierSize(r: View) {
   if (!r.game) return 'Vast'
   const side = 2 * frontierRadius(r.settings, r.seats.length, r.game.radius) + 1
@@ -3463,9 +3559,11 @@ const frontierGrant = (s: Settings) => fullStart(s) ?
   'A level 2 capital with a factory and harbor, a Scout, all eight specialists and 16 gold.' :
   'A level 2 capital, a Scout, a Guard and 12 gold on new land.'
 function inviteButton(r: View, style: string) {
-  return !r.expansion && canExpand(r)
+  if (r.expansion) return ''
+  const takeover = guestBots(r).length ? button('inviteBot', 'Invite guest · Take over a bot', style) : ''
+  return takeover + (canExpand(r)
     ? button('expandMap', 'Invite player ' + (r.seats.length + 1) + ' · Expand to Vast', style)
-    : ''
+    : '')
 }
 function pendingVotes(r: View, vote: NonNullable<View['expansion'] | View['paceVote']>) {
   const outstanding = vote.voters.filter(id => !vote.yes.includes(id))
@@ -3484,25 +3582,45 @@ function expansionPanel(r: View) {
   const eligible = ballot.voters.includes(r.you), yes = ballot.yes.includes(r.you)
   const ready = ballot.yes.length === ballot.voters.length && ballot.joined
   const expired = !ballot.joined && ballot.expires <= Date.now() + clockDelta
-  const status = ready ? 'The map expands next round.' : expired
+  const bot = ballot.botSeat
+  const status = ready ? (bot === undefined ? 'The map expands next round.' : 'The guest takes over next round.') : expired
     ? (host ? 'The guest link expired. Replace it below.' : 'The host needs to replace the expired link.')
-    : ballot.joined ? 'The guest is ready. The map expands next round once everyone agrees.'
+    : ballot.joined ? (bot === undefined ? 'The guest is ready. The map expands next round once everyone agrees.'
+      : 'The guest will take over next round once everyone agrees.')
+      : bot !== undefined ? 'The guest must open the private link and choose Join as guest.'
       : 'The guest must open the private link and choose Join as a new player.'
   return `<section class="subtle stack tight expansion-vote">
-    <h3>${escape(ballot.name)} · ${frontierSize(r)}</h3>
-    <p>${frontierGrant(r.settings)}</p>
+    <h3>${escape(ballot.name)} · ${bot === undefined ? frontierSize(r) : 'Take over House ' + numberOf(bot)}</h3>
+    <p>${bot === undefined ? frontierGrant(r.settings) :
+      'The guest inherits ' + escape(r.seats[bot].name) + '’s cities, units, research and gold.'}</p>
     <small>${ballot.yes.length} of ${ballot.voters.length} approved · ${ballot.joined ? 'Guest ready' : 'Waiting for guest'}</small>
     <strong>${status}</strong>
     ${pendingVotes(r, ballot)}
-    <small>The current map stays in the center. All cities, units and turn order carry over. The guest plays last.${r.settings.mode === 'conquest' ? ' The guest adds a capital that you must also capture to win.' : ''}</small>
+    <small>${bot !== undefined ? 'The bot plays until the handoff. The map and turn order stay the same.' :
+      'The current map stays in the center. All cities, units and turn order carry over. The guest plays last.' +
+      (r.settings.mode === 'conquest' ? ' The guest adds a capital that you must also capture to win.' : '')}</small>
     ${eligible ? '<div class="row equal">' +
       (!yes ? button('approveExpansion-' + ballot.id, 'Approve', 'compact gold') : '') +
       button('rejectExpansion-' + ballot.id, host ? 'Cancel invite' : yes ? 'Withdraw approval' : 'Decline', 'compact') + '</div>' : ''}
     ${host && !ballot.joined ? button('renewExpansion-' + ballot.id, 'Replace private link', 'compact') : ''}
     </section>`
 }
-function expansionForm() {
-  if (!room || !canExpand(room) || room.expansion) return
+function expansionForm(takeover = false) {
+  if (!room || room.expansion) return
+  if (takeover) {
+    const options = guestBots(room)
+    if (!options.length) return standings()
+    const choices = Object.fromEntries(options.map(s => [s.id, 'House ' + numberOf(s.id) + ' · ' + escape(s.name)]))
+    return overlay('expansionForm', 'Invite a guest', `<form class="stack" id="frontier-form">
+      <label class="field">Guest name<input id="guestName" placeholder="Enter their name" maxlength="18" required autocomplete="off"></label>
+      ${select('botSeat', 'Bot to take over', String(options[0].id), choices)}
+      <div class="subtle stack tight"><p>The guest inherits this bot’s cities, units, research and gold. The map and turn order stay the same.</p></div>
+      <p>Send the private link to your guest. The bot plays until the next round after the guest joins and every active player agrees, including anyone away.</p>
+      <small>Your vote counts as a yes. The link works once for 10 minutes.</small>
+      <button type="submit" data-do="offerExpansion" class="btn gold">Start vote and get link</button>
+      ${button('standings', 'Back to Players', 'compact')}</form>`)
+  }
+  if (!canExpand(room)) return
   const side = 2 * room.game!.radius + 1
   const absent = room.seats.filter(s => s.away && !s.bot && !room!.game!.players[s.id].out)
   overlay('expansionForm', 'Invite a new player', `<form class="stack" id="frontier-form">
@@ -3522,9 +3640,11 @@ function expansionForm() {
 function showExpansionLink(r: View, token: string) {
   if (!r.expansion || r.expansion.joined || r.host !== r.you) return
   const guest = escape(r.expansion.name)
-  const link = location.origin + location.pathname + '#' + r.code + '.' + token + '.guest'
+  const bot = r.expansion.botSeat
+  const link = location.origin + location.pathname + '#' + r.code + '.' + token +
+    (bot === undefined ? '.guest' : '.bot-' + bot)
   overlay('expansionLink', 'Invite ' + guest, `<div class="stack">
-    <p>Send this link privately to <strong>${guest}</strong>. It can be used once within 10 minutes.</p>
+    <p>Send this link privately to <strong>${guest}</strong>${bot !== undefined ? ' for House ' + numberOf(bot) : ''}. It can be used once within 10 minutes.</p>
     <input id="transferUrl" readonly aria-label="Private guest link" value="${escape(link)}">
     ${button('copyTransfer', 'Copy private link', 'gold')}
     <small>Everyone else can refresh this match and choose Players → Approve. The guest can check in now and will enter automatically next round once all players agree.</small>
@@ -3541,7 +3661,9 @@ function waitingRoom(r: View) {
       <h3>${ballot.yes.length} of ${ballot.voters.length} players approved</h3>
       <p>${ballot.yes.length === ballot.voters.length ? 'Everyone agreed. You’ll enter automatically at the start of the next round.' :
         'Your seat is reserved. You’ll enter next round once everyone agrees in Players.'}</p>
-      <div class="subtle stack tight"><strong>Vast</strong><p>${frontierGrant(r.settings)}</p></div>
+      <div class="subtle stack tight">${ballot.botSeat === undefined
+        ? '<strong>Vast</strong><p>' + frontierGrant(r.settings) + '</p>'
+        : '<strong>House ' + numberOf(ballot.botSeat) + '</strong><p>You’ll take over the bot’s cities, units, research and gold.</p>'}</div>
       <small>Keep this tab open. You can also return from Resume game in this browser.</small>
       ${button('menu', 'Save and exit', 'compact')}
       </div></div>
@@ -4045,13 +4167,19 @@ document.addEventListener('click', (event) => {
     case 'expandMap':
       expansionForm()
       break
+    case 'inviteBot':
+      expansionForm(true)
+      break
     case 'renewExpansion':
       if (room?.expansion?.id === id && !busy) void send({ op: 'renewExpansion', proposal: id })
       break
     case 'approveExpansion':
     case 'rejectExpansion':
       if (room?.expansion?.id === id && !busy)
-        void send({ op: 'expansionVote', proposal: id, approve: action === 'approveExpansion' })
+        void send({ op: 'expansionVote', proposal: id, approve: action === 'approveExpansion', botSeat: room.expansion.botSeat })
+      break
+    case 'joinBot':
+      if (!busy && !room && !getKey(code)) void send({ op: 'joinExpansion', transfer, botSeat: id }, code)
       break
     case 'joinExpansion':
       if (!busy && !room && !getKey(code)) void send({ op: 'joinExpansion', transfer }, code)
@@ -4413,6 +4541,42 @@ document.addEventListener('click', (event) => {
     case 'move':
       confirmMove()
       break
+    case 'samUpgrade': {
+      if (!room?.game || busy || turnPlan.preview || turnPlan.sending) break
+      const {g,p,u,turn} = current()
+      if (!u || !turn || samIssue(g,p,u)) break
+      overlay('samUpgrade', 'Upgrade to SAM', `<div class="stack">
+        <p>This Skyguard gains <strong>+${samBonus} power</strong> against aircraft. It can reach aircraft your side sees up to <strong>${samRange} tiles</strong> away.</p>
+        <p>It keeps its air cover. Other targets and replies stay at range ${replyRange(g,u)}.</p>
+        <small>The upgrade lasts for the match and leaves this crew ready to act.</small>
+        <div class="row equal">${button('close','Cancel')}${button('equipSAM-'+u.id+'-'+u.at+'-'+g.turn,'Upgrade '+gold(samCost),'gold')}</div></div>`)
+      break
+    }
+    case 'equipSAM': {
+      if (modal !== 'samUpgrade' || busy || turnPlan.preview || turnPlan.sending) break
+      const [, , at, stamp] = btn.dataset.do!.split('-').map(Number)
+      const { g, p, u, turn } = current()
+      if (turn && u?.id === id && u.at === at && g.turn === stamp && !samIssue(g,p,u))
+        void play({type:'sam', id, at, turn:stamp})
+      break
+    }
+    case 'foundCity':
+      settlementPanel()
+      break
+    case 'siteMove':
+      if (modal === 'settlement' && current().turn && !busy && !turnPlan.preview) {
+        close()
+        pick(id,'touch')
+      }
+      break
+    case 'settle': {
+      if (modal !== 'settlement' || busy || turnPlan.preview || turnPlan.sending) break
+      const [, , at, stamp] = btn.dataset.do!.split('-').map(Number)
+      const { g, p, u, turn } = current()
+      if (turn && u?.id === id && u.at === at && g.turn === stamp && !settlementReady(g,p,u))
+        void play({ type:'found', id, at, turn:stamp })
+      break
+    }
     case 'inspectField':
       fieldPanel()
       break
@@ -4695,9 +4859,18 @@ function route(hash: string) {
   }
   if (!portable && token && /^[0-9a-f]{48}$/.test(token)) {
     transfer = token
-    if (purpose === 'guest') {
+    if (purpose === 'guest' || /^bot-\d{1,2}$/.test(purpose)) {
       if (getKey(code)) {
         void connect(code)
+        return
+      }
+      if (purpose !== 'guest') {
+        const bot = Number(purpose.slice(4))
+        overlay('claim', 'Join as a guest', `<div class="stack">
+          <p>Take over the bot in <strong>House ${numberOf(bot)}</strong> with its cities, units, research and gold.</p>
+          <p>Once everyone approves, you’ll enter at the start of the next round.</p>
+          ${button('joinBot-' + bot, 'Join as guest', 'gold')}
+          <small>Use the browser you want to play in. This invitation works once.</small></div>`)
         return
       }
       overlay('claim', 'Join the frontier', `<div class="stack">

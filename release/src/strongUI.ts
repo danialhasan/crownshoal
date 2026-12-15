@@ -5,7 +5,7 @@ import { icon } from './art.ts'
 import { fieldIcon } from './fieldArt.ts'
 import {
   army, berth, canField, canHouse, capacity, cities, cityProductionIssue, dist, fieldCost, fieldSite, freeSite, has, hasWorks,
-  landmarks, level, modern, needsFactory, nearby, on, studies, territory, trainCost, troops, yieldGold,
+  landmarks, level, modern, needsFactory, nearby, on, populationGoal, studies, territory, trainCost, troops, yieldGold,
   type Action, type Cell, type Game, type Kind, type Project,
   type Tech, type Unit, type Work,
 } from './rules.ts'
@@ -156,7 +156,7 @@ export class StrongUI {
     const q = g.players[p].production?.find(q => q.at === city.id)
     const towns = cities(g,p), index = towns.indexOf(city)
     const arrow = (n: number) => b('town:' + towns[(index+n+towns.length)%towns.length].id, n < 0 ? '‹' : '›', 'keep-turn', towns.length < 2, n < 0 ? 'Previous city' : 'Next city')
-    const top = '<div class="keep-top">' + arrow(-1) + '<span class="keep-grow">Level ' + level(city) + ' · ' + city.city!.pop + '/5 population · +' + yieldGold(g,city) + ' gold</span>' +
+    const top = '<div class="keep-top">' + arrow(-1) + '<span class="keep-grow">Level ' + level(city) + ' · ' + city.city!.pop + '/' + populationGoal(g,city) + ' population · +' + yieldGold(g,city) + ' gold</span>' +
       cash(g,p) + arrow(1) + '</div>' +
       choices(tab('build', 'Buildings', this.page === 'build') + tab('units', 'Units', this.page === 'units') + tab('queue', 'Queue' +
         (q?.items.length ? ' (' + q.items.length + ')' : '') + (q?.repeat ? ' ↻' : ''), this.page === 'queue')) +

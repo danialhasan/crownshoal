@@ -41,9 +41,9 @@ Compare the base stats of all 20 units below. **Drill** adds 2 HP even to existi
 - **Tank** · Land only. Fast armored city taker.
 - **Tank destroyer** · Land only. Gains 4 power against Tanks.
 - **Artillery** · Land only. Move or act this turn.
-- **Engineer infantry** · Takes towns. On supplied land, extends the line by up to two more land tiles.
+- **Engineer infantry** · Found a city on clear land 3+ tiles from towns. Extends land supply by up to 2 tiles.
 - **Recovery truck** · Resting neighbors regain 1 extra HP. Two trucks give the same bonus. Cannot attack or capture.
-- **Skyguard** · Reduces damage from aircraft by 1 for itself and neighbors. Cover bonuses do not stack.
+- **Skyguard** · Reduces aircraft damage by 1 for itself and neighbors. Upgrade to SAM for 4 gold to reach visible aircraft up to 6 tiles away.
 - **Railgun** · Move or attack. Reaches 5 tiles with shared sight. Replies within 1 tile.
 - **Mage** · Move or attack. Star lore improves rest across your house.
 
@@ -59,7 +59,7 @@ Compare the base stats of all 20 units below. **Drill** adds 2 HP even to existi
 - **Plane** · Scouts over any terrain. Cannot take cities or beacons.
 - **Survey drone** · Sees 2 tiles (3 with Trailcraft) and marks contacts out to 5. Cannot attack or capture.
 - **AWACS** · Identifies rivals within 6 tiles (7 with Trailcraft). Cannot attack or capture.
-- **Missile jet** · Uses shared sight out to 6 tiles. Replies within 1 tile. Cannot capture.
+- **Missile jet** · Uses shared sight out to 6 tiles. Replies within 1 tile. SAM can match its reach. Cannot capture.
 
 ## Sea
 
@@ -74,6 +74,8 @@ Compare the base stats of all 20 units below. **Drill** adds 2 HP even to existi
 ## How matchups work
 
 The Tank destroyer has 2 base power. It gets 4 extra against a Tank, but has only 5 base HP. The Skyguard reduces damage from aircraft by 1 on its tile and adjacent friendly tiles. Overlapping protection still deducts only 1. These bonuses change individual exchanges, so a higher price alone does not predict the winner.
+
+To match a Missile jet’s reach, select a ready **Skyguard** and choose **Upgrade to SAM** for 4 gold. It gains 2 power against aircraft and can reach them up to 6 tiles away with shared sight. A question mark alone is insufficient. Other targets and automatic replies stay at range 2.
 
 The Mage, Artillery and Railgun can move or attack on a turn. Other units with power can normally do both. An injured unit deals less damage. A survivor that can reach its opponent may reply. See [Shared sight and replies](Visibility.md) and [Research](Research.md).
 
